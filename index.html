@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An undergraduate engineering portfolio covering signal processing, Lean 4 contributions, and reproducible AI tooling.">
+  <title>speakershaha — Electronic Information Engineering Portfolio</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top">speakershaha</a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="#projects">Projects</a>
+        <a href="#open-source">Open Source</a>
+        <a href="#stack">Stack</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <button class="theme-toggle" type="button" aria-pressed="false" hidden>Dark mode</button>
+    </div>
+  </header>
+
+  <main class="wrap" id="main" tabindex="-1">
+    <section class="hero" id="top" aria-labelledby="display-name">
+      <div>
+        <h1 id="display-name">speakershaha</h1>
+        <p class="position">Undergraduate in Electronic Information Engineering · Southwest University</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/speakershaha">GitHub</a>
+          <a class="button" href="mailto:hanxiaosheng536@gmail.com">Email</a>
+          <!-- CV LINK: After adding assets/cv/CV.pdf, point this link to it and change the label to Download CV. -->
+          <a class="button" href="mailto:hanxiaosheng536@gmail.com?subject=CV%20Request">CV available on request</a>
+        </div>
+      </div>
+      <ul class="research-tracks" aria-label="Areas of work">
+        <li>Signal Processing &amp; Empirical Benchmarking</li>
+        <li>Formal Verification &amp; Open-Source Contributions</li>
+        <li>AI Engineering &amp; Reproducible Tooling</li>
+      </ul>
+    </section>
+
+    <section class="page-section" id="projects" aria-labelledby="projects-title">
+      <h2 id="projects-title">Featured Projects</h2>
+
+      <div class="project-grid">
+        <article class="card flagship">
+          <header class="project-header">
+            <div>
+              <h3>robust-psd-bench</h3>
+              <p class="metadata">v0.5.0 · MIT · Python ≥ 3.11</p>
+            </div>
+            <a class="ci-link" href="https://github.com/speakershaha/robust-psd-bench/actions/workflows/ci.yml">
+              <img src="https://github.com/speakershaha/robust-psd-bench/actions/workflows/ci.yml/badge.svg?branch=main" alt="robust-psd-bench GitHub Actions CI status">
+            </a>
+          </header>
+          <p class="lead">A reproducible benchmark for power spectral density estimation under burst interference. It tests how burst placement affects spectral error and how overlapping windows affect confidence interval coverage.</p>
+          <ul class="link-list" aria-label="Benchmark resources">
+            <li><a href="https://github.com/speakershaha/robust-psd-bench">Repository</a></li>
+            <li><a href="https://github.com/speakershaha/robust-psd-bench/blob/main/docs/REPORT.md">Empirical report</a></li>
+            <li><a href="https://github.com/speakershaha/robust-psd-bench/blob/main/docs/THEORY.md">Mathematical reference</a></li>
+            <li><a href="https://github.com/speakershaha/robust-psd-bench/blob/main/CITATION.cff">Citation</a></li>
+          </ul>
+
+          <div class="evidence-grid">
+            <section class="evidence">
+              <h4>M1 · Burst fragmentation</h4>
+              <p class="metric">+3.8823 dB</p>
+              <p>Increase in Median Welch band MAE when a 256-sample burst was fragmented into single samples at fixed duty and injection energy (95% bootstrap CI 3.8589–3.9057 dB).</p>
+            </section>
+            <section class="evidence">
+              <h4>M2 · Paired synthetic baselines</h4>
+              <p class="metric">1.9110 → 0.9716 dB</p>
+              <p>At burst length 16, Blind MAD-Schwock lowered band MAE versus Median Welch. The support-counting oracle reached 4.3137 dB by overcorrecting weakly affected frames.</p>
+              <p class="study-setup">128 test seeds, 256/8192 active samples, 1024 Hz, 256-sample periodic Hann window, 128-sample hop, and 64–448 Hz evaluation band.</p>
+            </section>
+            <section class="evidence">
+              <h4>M3 · Matched frame support</h4>
+              <p class="metric">−0.5923 dB</p>
+              <p>Change in Median Welch MAE when the injection was concentrated instead of dispersed, with identical 16/63 frame support masks. UTOSF MAE fell by 1.0436 dB.</p>
+            </section>
+            <section class="evidence">
+              <h4>M4 · Real hydrophones</h4>
+              <p class="metric">3.3572 dB paired</p>
+              <p>UTOSF had the lowest overall MAE under both references with semi-synthetic bursts. Paired MAE was 3.9741 dB for Median Welch and 5.6829 dB for Mean Welch. Adjacent MAE was 3.9769 dB for UTOSF and 4.3890 dB for Median Welch.</p>
+              <p>Blind MAD improved on Median Welch at synthetic length 16 but had higher paired MAE on the real-site average (4.3425 dB).</p>
+              <p class="study-setup">114 disjoint segment pairs from six NOAA/Navy SanctSound sites. CI01 and CI02 at 96 kHz. FK01, FK02, GR01 and GR02 at 48 kHz.</p>
+            </section>
+            <section class="evidence">
+              <h4>M5 · Confidence interval coverage</h4>
+              <p class="metric">90.50% → 95.83%</p>
+              <p>Observed coverage of a nominal 95% convolved-peak interval before and after counting 13 frames as 7.030 equivalent independent segments at 75% overlap. The finite Hann window attenuated the target peak by 0.277 dB.</p>
+              <p class="study-setup">600 colored AR(2) test records of 1024 samples at pole radius 0.95.</p>
+            </section>
+          </div>
+
+          <div class="figure-switcher">
+            <div class="figure-tabs" aria-label="Benchmark figures" role="tablist" hidden>
+              <button id="real-tab" type="button" role="tab" aria-selected="true" aria-controls="real-panel">M4 · Real Hydrophones (NOAA SanctSound)</button>
+              <button id="baseline-tab" type="button" role="tab" aria-selected="false" aria-controls="baseline-panel" tabindex="-1">M2 · Paired Baselines (128 Seeds)</button>
+            </div>
+            <div id="real-panel" class="figure-panel">
+              <figure>
+                <div class="figure-frame">
+                  <img src="assets/figures/real_sensor_comparison.png" width="2160" height="900" loading="lazy" decoding="async" alt="Two plots showing paired-reference spectral error by burst length and site-by-site gains over Median Welch for Blind MAD and UTOSF.">
+                </div>
+                <figcaption>
+                  <strong>M4.</strong> Band MAE against the paired clean-record reference and gain over Median Welch by recording site. Positive gain means lower error.
+                  Figure from <a href="https://github.com/speakershaha/robust-psd-bench/blob/main/results/real-v0.4/real_sensor_comparison.png">speakershaha/robust-psd-bench</a>. Recordings from <a href="https://www.fisheries.noaa.gov/inport/item/80343">NOAA/Navy SanctSound (CC0-1.0)</a>.
+                  <a class="figure-full" href="assets/figures/real_sensor_comparison.png">View full-size M4 figure</a>
+                </figcaption>
+              </figure>
+            </div>
+            <div id="baseline-panel" class="figure-panel">
+              <figure>
+                <div class="figure-frame">
+                  <img src="assets/figures/baselines_comparison.png" width="1680" height="720" loading="lazy" decoding="async" alt="Two plots showing band MAE for five estimators and true versus estimated contaminated-frame fraction across burst lengths.">
+                </div>
+                <figcaption>
+                  <strong>M2.</strong> Band MAE and contaminated-frame fraction by burst length across 128 paired test seeds. Shading marks burst lengths with true frame occupancy of at least 50%.
+                  Figure from <a href="https://github.com/speakershaha/robust-psd-bench/blob/main/results/bench-v0.1/baselines_comparison.png">speakershaha/robust-psd-bench</a>.
+                  <a class="figure-full" href="assets/figures/baselines_comparison.png">View full-size M2 figure</a>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </article>
+
+        <article class="card companion">
+          <header class="project-header">
+            <div>
+              <h3><a href="https://github.com/speakershaha/robust-psd-c">robust-psd-c</a></h3>
+              <p class="metadata"><a href="https://github.com/speakershaha/robust-psd-c/releases/tag/v0.1.0">v0.1.0</a> · MIT · C99 · CMake/CTest</p>
+            </div>
+            <a class="ci-link" href="https://github.com/speakershaha/robust-psd-c/actions/workflows/ci.yml">
+              <img src="https://github.com/speakershaha/robust-psd-c/actions/workflows/ci.yml/badge.svg" alt="robust-psd-c GitHub Actions CI status">
+            </a>
+          </header>
+          <p>Companion embedded library for power spectral density estimation from streamed samples.</p>
+          <dl class="spec-grid">
+            <div>
+              <dt>Core memory</dt>
+              <dd><strong>76,582 B</strong> caller-owned workspace (<code>N=256</code>, <code>hop=128</code>, <code>Kmax=63</code>) and <strong>448 B</strong> maximum single core stack frame. Zero core heap allocation verified with <code>nm -u</code>. The core archive has 0 B each in <code>.data</code> and <code>.bss</code>.</dd>
+            </div>
+            <div>
+              <dt>Python ↔ C99 parity and fault tests</dt>
+              <dd><strong>14,124 PSD comparisons</strong> and <strong>874,656 mask-bit comparisons</strong> across 128 held-out Q1 seeds × 9 conditions plus 25 boundary fixtures. Maximum bin error was 3.42e-14 dB, maximum band MAE difference was 7.11e-15 dB, and mask agreement was 100% (max Δp̂ = 0).</dd>
+              <dd>The software-only HIL fault harness passed with 287 event rows per run on GCC and MSVC.</dd>
+            </div>
+            <div>
+              <dt>Host timing (P50 / P99)</dt>
+              <dd><strong>93.8 / 166.2 µs</strong> to push a complete record and <strong>130.5 / 220.8 µs</strong> for a record-end Blind MAD-Schwock query.</dd>
+              <dd>Windows x86-64, GCC 16.2.0, Intel Core Ultra 9 275HX, 120 measured records.</dd>
+            </div>
+          </dl>
+        </article>
+
+        <article class="card">
+          <header class="project-header">
+            <div>
+              <h3><a href="https://github.com/speakershaha/gemini-codex-bridge">gemini-codex-bridge</a></h3>
+              <p class="metadata">v2.0.1 · MIT · Node.js ≥ 24 ESM</p>
+            </div>
+            <a class="ci-link" href="https://github.com/speakershaha/gemini-codex-bridge/actions/workflows/ci.yml">
+              <img src="https://github.com/speakershaha/gemini-codex-bridge/actions/workflows/ci.yml/badge.svg" alt="gemini-codex-bridge GitHub Actions CI status">
+            </a>
+          </header>
+          <p>Two modes for reproducible delegation and review.</p>
+          <ul class="project-details">
+            <li><strong>T3 Code native delegation.</strong> Workflow templates and checklists for academic work and review.</li>
+            <li><strong>Standalone local MCP bridge.</strong> A SQLite task and receipt ledger, deduplication, and a read-only sandbox (<code>shell_tool: false</code>). Includes a 10-test offline suite and a zero-token mock demo.</li>
+          </ul>
+          <p class="metadata">Pinned SDKs <code>@modelcontextprotocol/sdk@1.32.2</code> and <code>@openai/codex-sdk@0.173.0</code>.</p>
+        </article>
+
+        <article class="card">
+          <header class="project-header">
+            <div>
+              <h3><a href="https://github.com/speakershaha/mcp-fixture-diff">mcp-fixture-diff</a></h3>
+              <p class="metadata">v0.2.0</p>
+            </div>
+          </header>
+          <p>Fixture diffing utility for reproducible MCP workflows.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="page-section" id="open-source" aria-labelledby="open-source-title">
+      <h2 id="open-source-title">Open-Source Contributions</h2>
+      <div class="open-source-entry">
+        <h3><a href="https://github.com/google-deepmind/formal-conjectures">google-deepmind/formal-conjectures</a></h3>
+        <span class="pill">Lean 4</span>
+      </div>
+      <ul class="link-list pr-list">
+        <li><a href="https://github.com/google-deepmind/formal-conjectures/pull/9630">PR #9630 · Terai’s conjecture on exponential equations</a></li>
+        <li><a href="https://github.com/google-deepmind/formal-conjectures/pull/9649">PR #9649 · Cyclic Legendre pairs conjecture</a></li>
+        <!-- FUTURE UPSTREAM PR: Add a list item with the public PR URL and contribution title. -->
+      </ul>
+    </section>
+
+    <section class="page-section" id="stack" aria-labelledby="stack-title">
+      <h2 id="stack-title">Technical Stack</h2>
+      <div class="stack-grid">
+        <div>
+          <h3>Scientific and embedded computing</h3>
+          <dl>
+            <dt>Python</dt><dd>Spectral estimators and reproducible benchmark runs.</dd>
+            <dt>C99</dt><dd>Streaming PSD estimation with bounded caller-owned storage.</dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Formal verification</h3>
+          <dl>
+            <dt>Lean 4</dt><dd>Upstream contributions to Formal Conjectures.</dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Developer tooling and CI</h3>
+          <dl>
+            <dt>TypeScript</dt><dd>Codex TypeScript SDK integration from the Node.js ESM bridge.</dd>
+            <dt>CMake/CTest</dt><dd>Build and test the embedded PSD library.</dd>
+            <dt>GitHub Actions</dt><dd>CI for both PSD projects and the delegation bridge.</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="page-section contact" id="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">Contact &amp; CV</h2>
+      <ul class="link-list">
+        <li><a href="mailto:hanxiaosheng536@gmail.com">hanxiaosheng536@gmail.com</a></li>
+        <li><a href="https://github.com/speakershaha">GitHub</a></li>
+        <!-- CV LINK: After adding assets/cv/CV.pdf, point this link to it and change the label to Download CV. -->
+        <li><a class="button primary" href="mailto:hanxiaosheng536@gmail.com?subject=CV%20Request">CV available on request</a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>The benchmark repository includes configurations, methods, and commands for reproducing the reported results.</p>
+    </div>
+  </footer>
+</body>
+</html>
