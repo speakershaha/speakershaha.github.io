@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html class="report-root" lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="工程写作样本，介绍稳健功率谱密度估计、流式 C99 实现及 Cortex-M4F 验证的证据边界。">
+  <title>流式 C99 稳健功率谱估计 | speakershaha</title>
+  <link rel="alternate" hreflang="en" href="../">
+  <link rel="stylesheet" href="../../styles.css">
+  <script src="../../main.js" defer></script>
+</head>
+<body class="report-page">
+  <a class="skip-link" href="#main">跳至正文</a>
+  <header class="site-header">
+    <div class="wrap report-header-inner">
+      <a class="brand" href="../../">首页</a>
+      <a class="lang-switch" href="../" lang="en" hreflang="en">English</a>
+      <button class="theme-toggle" type="button" aria-pressed="false" hidden>深色模式</button>
+    </div>
+  </header>
+
+  <main class="wrap report-article" id="main" tabindex="-1">
+    <article>
+      <header class="report-intro">
+        <p class="metadata">技术工程报告 · 写作样本 · speakershaha</p>
+        <h1>流式 C99 稳健功率谱估计</h1>
+        <p class="lead">本报告考察突发干扰的时域分布如何影响功率谱密度（PSD）估计，说明如何将 Python 参考实现移植为无需堆分配的流式 C99 库，并给出主机及仿真目标平台的验证结果。</p>
+        <ul class="link-list" aria-label="项目版本与简历">
+          <li><a href="https://github.com/speakershaha/robust-psd-bench/releases/tag/v0.5.0">robust-psd-bench v0.5.0</a></li>
+          <li><a href="https://github.com/speakershaha/robust-psd-c/releases/tag/v0.2.0">robust-psd-c v0.2.0</a></li>
+          <li><a href="../../assets/cv/CV.pdf">下载简历</a></li>
+        </ul>
+        <nav class="report-contents" aria-label="报告目录">
+          <ul class="link-list">
+            <li><a href="#benchmark">实证基准</a></li>
+            <li><a href="#implementation">C99 实现</a></li>
+            <li><a href="#parity">数值一致性</a></li>
+            <li><a href="#verification">验证</a></li>
+            <li><a href="#limitations">诚实局限</a></li>
+          </ul>
+        </nav>
+      </header>
+
+      <section class="page-section" id="benchmark" aria-labelledby="benchmark-title">
+        <h2 id="benchmark-title">实证基准</h2>
+        <p>基准实验考察突发样本的位置如何改变受污染的分帧及频带平均绝对误差（MAE）。M1–M4 分析估计误差，M5 评估标称 95% 区间的逐频点覆盖率。<a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/docs/REPORT.md">实证报告与方法</a></p>
+        <ul>
+          <li><strong>M1 · 突发片段细分。</strong>保持干扰占空比和注入能量不变，将 256 样本长的突发拆为单样本突发后，Median Welch 的频带 MAE 增加 <strong>+3.8823 dB</strong>（按记录 bootstrap 得到的 95% CI 为 3.8589–3.9057 dB）。<a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/results/pilot-01/summary.json">先导实验结果</a></li>
+          <li><strong>M2 · 配对基线。</strong>在突发长度 <var>L</var> = 16 个样本、128 个配对种子下，Median Welch、Blind MAD-Schwock 和按干扰支撑计数的 oracle 的频带 MAE 分别为 <strong>1.9110 dB</strong>、<strong>0.9716 dB</strong> 和 <strong>4.3137 dB</strong>。将窗边缘弱重叠的帧也计入污染比例，导致该 oracle 过度校正。<a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/results/bench-v0.1/summary.json">配对基准结果</a></li>
+          <li><strong>M3 · 帧掩码匹配。</strong>两种干扰布局使用完全相同的 16/63 帧支撑掩码。以集中布局减去分散布局，Median Welch 和 UTOSF 的频带 MAE 差值分别为 <strong>−0.5923 dB</strong> 和 <strong>−1.0436 dB</strong>。即使受影响的帧相同，干扰在帧内的位置仍会影响误差。<a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/docs/REPORT.md#matched-mask-control">掩码匹配方案与结果</a></li>
+        </ul>
+        <figure>
+          <div class="figure-frame">
+            <img src="../../assets/figures/baselines_comparison.png" width="1680" height="720" loading="lazy" decoding="async" alt="配对基线的频带误差随突发长度的变化，以及真实和估计的污染帧比例。">
+          </div>
+          <figcaption><strong>M2。</strong>128 个配对种子下的频带 MAE 和污染帧比例随突发长度的变化。阴影标记污染帧比例至少为 50% 的区域。<a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/results/bench-v0.1/baselines_comparison.png">原图</a> · <a href="https://speakershaha.github.io/robust-psd-bench/">交互式基准展示</a></figcaption>
+        </figure>
+
+        <h3>M4 · 在真实水听器录音中注入半合成突发干扰</h3>
+        <p>实验使用 NOAA 与美国海军 SanctSound 项目六个站点的录音，构造了 114 对互不重叠的片段。配对参考取自注入片段的原始录音，相邻参考取自其未注入的相邻片段。UTOSF 在两种参考下的总体 MAE 均最低。Blind MAD 在 M2 合成数据 <var>L</var> = 16 时取得的改善并未在 M4 的站点平均结果中出现。<a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/results/real-v0.4/summary.json">M4 结果</a> · <a href="https://www.fisheries.noaa.gov/inport/item/80343">SanctSound 数据来源</a></p>
+        <table class="data-table">
+          <caption>M4 站点平均频带 MAE（dB）</caption>
+          <thead><tr><th scope="col">估计器</th><th class="num" scope="col">配对参考</th><th class="num" scope="col">相邻参考</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">UTOSF</th><td class="num">3.3572</td><td class="num">3.9769</td></tr>
+            <tr><th scope="row">Median Welch</th><td class="num">3.9741</td><td class="num">4.3890</td></tr>
+            <tr><th scope="row">Mean Welch</th><td class="num">5.6829</td><td class="num">6.6668</td></tr>
+            <tr><th scope="row">Blind MAD</th><td class="num">4.3425</td><td class="num">4.6552</td></tr>
+          </tbody>
+        </table>
+        <figure>
+          <div class="figure-frame">
+            <img src="../../assets/figures/real_sensor_comparison.png" width="2160" height="900" loading="lazy" decoding="async" alt="配对参考下的频带误差随突发长度的变化，以及六个水听器站点相对 Median Welch 的收益。">
+          </div>
+          <figcaption><strong>M4。</strong>配对参考下的频带 MAE 随突发长度的变化，以及各站点相对 Median Welch 的收益。正收益表示误差降低。<a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/results/real-v0.4/real_sensor_comparison.png">原图</a> · <a href="https://speakershaha.github.io/robust-psd-bench/">交互式基准展示</a></figcaption>
+        </figure>
+
+        <h3>M5 · 帧重叠与区间覆盖率</h3>
+        <p>在 600 条独立测试 AR(2) 记录上，极点半径 <var>r</var> = 0.95，帧重叠率为 75%，13 帧对应 7.030 个等效独立段。以同一个 Hann 窗卷积后的谱峰为目标，采用等效段数后，实测覆盖率由 <strong>90.50% 提高至 95.83%</strong>。Hann 窗平滑使目标谱峰衰减 0.277 dB（卷积后相对真实峰值的电平差为 −0.276962 dB）。<a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/results/q2-coverage-v0.5/summary.json">M5 覆盖率结果</a></p>
+      </section>
+
+      <section class="page-section" id="implementation" aria-labelledby="implementation-title">
+        <h2 id="implementation-title">流式 C99 实现</h2>
+        <p>核心库在调用方提供的工作区中处理有限长度的记录，并由样本序号和流标志控制帧组装。序号向前跳变或收到显式不连续标志时，库重新收集连续样本以组装完整帧。重复或乱序数据块在状态变更前被拒绝，削顶标志计入遥测。调用方查询 PSD 和诊断信息，并在记录边界重置工作区。<a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/include/rpsd.h">公开 C API</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#data-path">实现说明</a></p>
+        <figure class="svg-figure pipeline-figure">
+          <svg viewBox="0 0 360 338" role="img" aria-labelledby="pipeline-svg-title pipeline-svg-desc" xmlns="http://www.w3.org/2000/svg">
+            <title id="pipeline-svg-title">流式 PSD 处理架构</title>
+            <desc id="pipeline-svg-desc">样本块进入校验序号的环形缓冲区。经 Hann 窗和 FFT 处理的帧为所有估计器提供周期图，并为 Blind MAD 估计器提供加窗帧能量。所有状态均存于调用方工作区。</desc>
+            <defs><marker id="pipeline-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="svg-primary" d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+            <g class="svg-track">
+              <rect x="32" y="6" width="296" height="45" rx="5"/>
+              <rect x="32" y="72" width="296" height="48" rx="5"/>
+              <rect x="32" y="141" width="296" height="39" rx="5"/>
+              <rect x="5" y="203" width="169" height="48" rx="5"/>
+              <rect x="186" y="203" width="169" height="48" rx="5"/>
+              <rect x="5" y="276" width="169" height="45" rx="5"/>
+              <rect x="186" y="276" width="169" height="45" rx="5"/>
+            </g>
+            <g class="svg-connector" marker-end="url(#pipeline-arrow)">
+              <path d="M180 51 V70"/><path d="M180 120 V139"/>
+              <path d="M180 180 V191 H89 V201"/><path d="M180 180 V191 H270 V201"/>
+              <path d="M89 251 V274"/><path d="M270 251 V274"/><path d="M89 251 V263 H220 V274"/>
+            </g>
+            <g text-anchor="middle">
+              <text class="svg-heading" x="180" y="25">输入样本块</text>
+              <text class="svg-note" x="180" y="41">首样本序号与流标志</text>
+              <text class="svg-heading" x="180" y="92">环形缓冲与帧组装</text>
+              <text class="svg-note" x="180" y="109">序号校验与缺口处理</text>
+              <text class="svg-heading" x="180" y="165">周期 Hann 窗与基 2 FFT</text>
+              <text class="svg-heading" x="89" y="223">周期图</text>
+              <text class="svg-note" x="89" y="239">每帧单边 PSD</text>
+              <text class="svg-heading" x="270" y="223">加窗帧的对数能量</text>
+              <text class="svg-note" x="270" y="239">MAD 掩码与 p̂</text>
+              <text class="svg-heading" x="89" y="303">Mean / Median Welch</text>
+              <text class="svg-heading" x="270" y="303">Blind MAD-Schwock</text>
+            </g>
+          </svg>
+          <figcaption>C 库提供三种估计器。Blind MAD-Schwock 通过高能帧掩码估计污染比例，再对全部完整帧在各频点的中位数进行校正。<a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/src/blind_mad.c">Blind MAD 实现</a></figcaption>
+        </figure>
+
+        <h3>链接产物的内存占用</h3>
+        <p>Cortex-M4F 尺寸验证程序采用 <code>N=256</code>、<code>hop=128</code>、<code>Kmax=63</code> 和 <code>fs=1024 Hz</code>。静态库含 5,038 B 核心代码与 592 B ABI 目标文件。<code>arm-none-eabi-nm -u</code> 在其中未发现 <code>malloc</code>、<code>calloc</code>、<code>realloc</code> 或 <code>free</code> 引用。链接映像还包含启动代码、验证程序及 binary64 软件运算辅助函数和数学库例程。<a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#arm-cortex-m4f-cross-compilation--qemu-verification">尺寸与符号证据</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/embedded/cm4_size_verify.c">尺寸验证程序</a></p>
+        <div class="report-figure-grid">
+          <figure class="svg-figure">
+            <svg viewBox="0 0 360 166" role="img" aria-labelledby="flash-svg-title flash-svg-desc" xmlns="http://www.w3.org/2000/svg">
+              <title id="flash-svg-title">静态库代码段与链接 Flash 段</title>
+              <desc id="flash-svg-desc">静态库代码占 5,630 字节。链接映像的 Flash 共占 16,025 字节，其中代码段为 15,440 字节，只读数据段为 513 字节。</desc>
+              <text class="svg-heading" x="10" y="20">代码与 Flash 段</text>
+              <text x="10" y="48">静态库 · 5,630 B</text>
+              <rect class="svg-track" x="10" y="57" width="340" height="13"/>
+              <rect class="svg-primary" x="10" y="57" width="119.45" height="13"/>
+              <text x="10" y="96">链接后的 ELF · 16,025 B</text>
+              <rect class="svg-primary" x="10" y="105" width="327.59" height="13"/>
+              <rect class="svg-secondary" x="337.59" y="105" width="10.88" height="13"/>
+              <rect class="svg-track" x="348.47" y="105" width="1.53" height="13"/>
+              <rect class="svg-primary" x="10" y="136" width="9" height="9"/>
+              <text class="svg-note" x="24" y="145">.text</text>
+              <rect class="svg-secondary" x="83" y="136" width="9" height="9"/>
+              <text class="svg-note" x="97" y="145">.rodata</text>
+              <rect class="svg-track" x="177" y="136" width="9" height="9"/>
+              <text class="svg-note" x="191" y="145">向量表与栈展开索引</text>
+            </svg>
+            <figcaption>两条横条均以链接映像的 Flash 总量为满刻度。静态库代码大小由 <code>.text</code> 和 <code>.text.*</code> 汇总。</figcaption>
+          </figure>
+          <figure class="svg-figure">
+            <svg viewBox="0 0 360 166" role="img" aria-labelledby="sram-svg-title sram-svg-desc" xmlns="http://www.w3.org/2000/svg">
+              <title id="sram-svg-title">静态 SRAM 及工作区占比</title>
+              <desc id="sram-svg-desc">静态库的静态 SRAM 段占用为零。链接 ELF 的 BSS 共占 79,740 字节，其中工作区数组为 76,583 字节。栈占用另计。</desc>
+              <text class="svg-heading" x="10" y="20">静态 SRAM 段</text>
+              <text x="10" y="48">静态库 · 0 B</text>
+              <rect class="svg-track" x="10" y="57" width="340" height="13"/>
+              <text x="10" y="96">链接后的 ELF · 79,740 B</text>
+              <rect class="svg-secondary" x="10" y="105" width="340" height="13"/>
+              <rect class="svg-primary" x="10" y="105" width="326.54" height="13"/>
+              <rect class="svg-primary" x="10" y="136" width="9" height="9"/>
+              <text class="svg-note" x="24" y="145">工作区 · 76,583 B</text>
+              <rect class="svg-secondary" x="205" y="136" width="9" height="9"/>
+              <text class="svg-note" x="219" y="145">.bss 的其余部分</text>
+            </svg>
+            <figcaption>工作区计入 ELF 的 <code>.bss</code>。两种产物的 <code>.data</code> 均为 0 B。</figcaption>
+          </figure>
+        </div>
+        <table class="data-table">
+          <caption>Cortex-M4F 段大小（字节）</caption>
+          <thead><tr><th scope="col">段</th><th class="num" scope="col"><code>librpsd_static.a</code></th><th class="num" scope="col"><code>rpsd_cm4_size_verify.elf</code></th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>.text</code>（静态库为代码段合计）</th><td class="num">5,630</td><td class="num">15,440</td></tr>
+            <tr><th scope="row"><code>.rodata</code></th><td class="num">0</td><td class="num">513</td></tr>
+            <tr><th scope="row"><code>.isr_vector</code></th><td class="num">0</td><td class="num">64</td></tr>
+            <tr><th scope="row"><code>.ARM.exidx</code></th><td class="num">0</td><td class="num">8</td></tr>
+            <tr><th scope="row">链接后 Flash 合计</th><td class="num">—</td><td class="num"><strong>16,025</strong></td></tr>
+            <tr><th scope="row"><code>.data</code></th><td class="num">0</td><td class="num">0</td></tr>
+            <tr><th scope="row"><code>.bss</code></th><td class="num">0</td><td class="num">79,740</td></tr>
+            <tr><th scope="row">静态 SRAM（<code>.data</code> + <code>.bss</code>）</th><td class="num">0</td><td class="num"><strong>79,740</strong></td></tr>
+            <tr><th scope="row"><code>.bss</code> 中的工作区</th><td class="num">—</td><td class="num">76,583</td></tr>
+          </tbody>
+        </table>
+
+        <h3>主机内存与时延基线</h3>
+        <p>Windows x86-64 在相同参数下占用 76,582 B 工作区，核心代码中最大的单个栈帧为 448 B。时延测量使用 Intel Core Ultra 9 275HX 和 GCC 16.2.0，共测量 120 条记录。<a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#ram-and-allocation">主机内存证据</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#host-timing">主机时延证据</a></p>
+        <table class="data-table">
+          <caption>Windows x86-64 操作时延（µs）</caption>
+          <thead><tr><th scope="col">操作</th><th class="num" scope="col">P50</th><th class="num" scope="col">P99</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">送入一条完整记录</th><td class="num">93.8</td><td class="num">166.2</td></tr>
+            <tr><th scope="row">在记录末尾查询 Blind MAD-Schwock PSD</th><td class="num">130.5</td><td class="num">220.8</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="page-section" id="parity" aria-labelledby="parity-title">
+        <h2 id="parity-title">Python 与 C99 数值一致性</h2>
+        <p>GCC 的 Q1 对比使用种子 30000–30127（128 个留出种子 × 9 种条件），另加 25 个边界用例。三种 C 估计器通过批处理、逐样本、随机分块和整帧四种输入路径，与 Python 参考实现进行比对。频带 MAE 差值指两种实现相对于参考 PSD 在 64–448 Hz 上各自所得 MAE 的绝对差。<a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#python--c99-golden-comparison">数值对比结果</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/tests/golden/compare.py">对比程序</a></p>
+        <p class="callout">14,124 次 PSD 对比中，<strong>最大单频点差异为 3.42e-14 dB</strong>（3.4233625062641829e-14 dB），最大频带 MAE 差异为 7.11e-15 dB（7.1054273576010019e-15 dB）。874,656 次掩码位对比无不匹配，最大 Δp̂ 为 0。</p>
+        <p>另行运行的 GCC 和 MSVC 独立对比各通过 1,056 次 PSD 对比及 51,372 次掩码位对比，两次运行的最大单频点差异均为 3.37514613e-14 dB。<a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#python--c99-golden-comparison">独立运行结果</a></p>
+      </section>
+
+      <section class="page-section" id="verification" aria-labelledby="verification-title">
+        <h2 id="verification-title">目标平台与故障验证</h2>
+        <h3>QEMU 裸机 Cortex-M4F 验证</h3>
+        <p>采用 <code>arm-none-eabi-gcc 14.2.1</code> 交叉编译，由 QEMU 10.2.1 在 <code>mps2-an386</code> 上执行。测试映像 <code>rpsd_cm4_qemu_test.elf</code> 通过全部六项检查，退出码为 0。<a href="https://github.com/speakershaha/robust-psd-c/actions/runs/48245298361">CI 运行 48245298361</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/embedded/cm4_qemu_test.c">测试固件</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/embedded/cm4_golden_checks.h">参考用例</a></p>
+        <table class="data-table qemu-table">
+          <caption>QEMU 参考用例检查 · 通过 6/6</caption>
+          <thead><tr><th scope="col">检查项目</th><th scope="col">核验结果</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">启动</th><td><code>.data</code> 正确初始化，<code>.bss</code> 正确清零。</td></tr>
+            <tr><th scope="row">无干扰余弦</th><td><code>N=64</code> 余弦用例与参考结果一致。</td></tr>
+            <tr><th scope="row">无干扰多音</th><td><code>N=256</code> 多音用例与参考结果一致。</td></tr>
+            <tr><th scope="row">突发抑制</th><td>掩码为 <code>001000010000010</code>，<code>flagged=3</code>、<code>p_hat=0.2</code>、<code>n_clean=12</code>，检查频点相对 Mean Welch 的抑制超过 100 倍（&gt;100×）。</td></tr>
+            <tr><th scope="row">次正规数下溢</th><td>输入 2<sup>−600</sup> 得到精确的 PSD 2<sup>−178</sup>。</td></tr>
+            <tr><th scope="row">流接口行为</th><td>通过不连续、序号、削顶和重置检查。</td></tr>
+          </tbody>
+        </table>
+
+        <h3>确定性模糊测试</h3>
+        <p>以 <code>0x5250534456303230</code> 为种子，运行七类共 100,000 个用例，发起 1,740,906 次 API 调用。测试检查缓冲区边界哨兵、PSD 的有限性与非负性、掩码位的有效性，以及拒绝调用时工作区与受保护输出是否保持逐字节一致。GCC ASan/UBSan 在 2.10 s 内通过，Clang ASan/UBSan 在 1.14 s 内通过，两者均无报告问题。<a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#property--fuzz-stress-testing">模糊测试结果</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/tests/fuzz/test_fuzz.c">模糊测试程序</a> · <a href="https://github.com/speakershaha/robust-psd-c/actions/runs/48245298361">CI 证据</a></p>
+        <figure class="svg-figure">
+          <svg viewBox="0 0 360 295" role="img" aria-labelledby="fuzz-svg-title fuzz-svg-desc" xmlns="http://www.w3.org/2000/svg">
+            <title id="fuzz-svg-title">模糊测试用例数与 API 调用结果</title>
+            <desc id="fuzz-svg-desc">前五类各 14,286 个用例，后两类各 14,285 个。1,740,906 次 API 调用中，接受 1,006,319 次，拒绝 734,587 次。</desc>
+            <text class="svg-heading" x="10" y="20">七类共 100,000 个用例</text>
+            <g class="svg-primary">
+              <rect x="169" y="42" width="119" height="8"/><rect x="169" y="65" width="119" height="8"/>
+              <rect x="169" y="88" width="119" height="8"/><rect x="169" y="111" width="119" height="8"/>
+              <rect x="169" y="134" width="119" height="8"/><rect x="169" y="157" width="118.992" height="8"/>
+              <rect x="169" y="180" width="118.992" height="8"/>
+            </g>
+            <g class="svg-note">
+              <text x="10" y="50">非有限值 / 带符号零</text><text x="350" y="50" text-anchor="end">14,286</text>
+              <text x="10" y="73">数值边界</text><text x="350" y="73" text-anchor="end">14,286</text>
+              <text x="10" y="96">零值帧 / 直流帧</text><text x="350" y="96" text-anchor="end">14,286</text>
+              <text x="10" y="119">丢样 / 序号</text><text x="350" y="119" text-anchor="end">14,286</text>
+              <text x="10" y="142">ADC 削顶 / 标志</text><text x="350" y="142" text-anchor="end">14,286</text>
+              <text x="10" y="165">原生 C 接口校验</text><text x="350" y="165" text-anchor="end">14,285</text>
+              <text x="10" y="188">ABI v1 接口校验</text><text x="350" y="188" text-anchor="end">14,285</text>
+            </g>
+            <text class="svg-heading" x="10" y="221">1,740,906 次 API 调用</text>
+            <rect class="svg-secondary" x="10" y="232" width="340" height="15"/>
+            <rect class="svg-primary" x="10" y="232" width="196.53" height="15"/>
+            <text class="svg-note" x="10" y="268">接受 · 1,006,319</text>
+            <text class="svg-note" x="350" y="268" text-anchor="end">拒绝 · 734,587</text>
+          </svg>
+          <figcaption>各类用例的横条采用同一刻度。堆叠条展示所有用例中 API 调用被接受和被拒绝的比例。</figcaption>
+        </figure>
+
+        <h3>纯软件 HIL 与自动静态审计</h3>
+        <p>纯软件 HIL 故障测试程序在 GCC 和 MSVC 下每次运行均生成 287 行事件记录。测试通过注入尖峰、突发、丢样和削顶，验证流式 API 及其恢复行为，并检验测试程序中的告警状态机。<a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#software-only-hil">故障测试结果</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/tests/hil/test_hil.c">故障测试程序</a></p>
+        <p><code>my-agent-skills</code> 中的 <code>c99-embedded-audit</code> 技能通过 6/6 个确定性路由用例，误报和漏报均为零。其只读扫描器在 <code>robust-psd-c@013c861</code> 上完成了冒烟测试。路由统计仅对应这组评估用例。扫描器根据源码及已有构建产物进行启发式检查。<a href="https://github.com/speakershaha/my-agent-skills/blob/4cfed16edb94de6443cdc8b0982b52c6bc7c9912/c99-embedded-audit/EVAL_REPORT.md">指定提交的审计评估</a></p>
+      </section>
+
+      <section class="page-section" id="limitations" aria-labelledby="limitations-title">
+        <h2 id="limitations-title">诚实局限（<span lang="en">Honest Limitations</span>）</h2>
+        <ul>
+          <li><strong>物理目标与采集。</strong>目前尚未在实体 Cortex-M4F 开发板上测试，也没有硬件 ADC 采样记录或示波器、逻辑分析仪实测数据。目标平台及流式行为的验证范围限于交叉编译、QEMU <code>mps2-an386</code> 与纯软件 HIL。<a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#limits">项目记录的局限</a></li>
+          <li><strong>模拟验证。</strong>模拟前端（AFE）的 SPICE 蒙特卡洛容差回归和实体混合信号台架验证均属于下一阶段计划，目前尚未执行或发布。</li>
+          <li><strong>时延与 SRAM。</strong>P50/P99 的 93.8 / 166.2 µs 与 130.5 / 220.8 µs 均为 Windows x86-64 主机测量。当前没有逐周期精确的 MCU DWT 周期计数。<code>rpsd_cm4_size_verify.elf</code> 的 79,740 B 静态 SRAM 占用未计入运行时调用栈。主机上的 448 B 仅为单个核心函数栈帧大小。<a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#host-timing">主机时延</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#arm-cortex-m4f-cross-compilation--qemu-verification">链接占用</a></li>
+          <li><strong>传感器结果的外推范围。</strong>M4 每个站点只取一段短录音，共六个站点，并采用半合成注入。这些分数对应所用录音片段及参考。<a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/docs/REPORT.md#m4--real-public-sensor-semi-synthetic-validation">M4 实验方案与范围</a></li>
+        </ul>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

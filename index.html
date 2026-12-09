@@ -15,6 +15,7 @@
       <a class="brand" href="#top">speakershaha</a>
       <nav class="site-nav" aria-label="Main navigation">
         <a href="#projects">Projects</a>
+        <a href="case-study/">Case Study</a>
         <a href="#open-source">Open Source</a>
         <a href="#stack">Stack</a>
         <a href="#contact">Contact</a>
@@ -33,6 +34,10 @@
           <a class="button" href="mailto:hanxiaosheng536@gmail.com">Email</a>
           <a class="button" href="assets/cv/CV.pdf">Download CV</a>
         </div>
+        <ul class="link-list writing-sample" aria-label="Writing sample">
+          <li><a href="case-study/">Technical Engineering Report (EN)</a></li>
+          <li><a href="case-study/zh/" lang="zh-Hans" hreflang="zh-Hans">中文配套版</a></li>
+        </ul>
       </div>
       <ul class="research-tracks" aria-label="Areas of work">
         <li>Signal Processing &amp; Empirical Benchmarking</li>
@@ -58,6 +63,7 @@
           <p class="lead">A reproducible benchmark for power spectral density estimation under burst interference. It tests how burst placement affects spectral error and how overlapping windows affect confidence interval coverage.</p>
           <ul class="link-list" aria-label="Benchmark resources">
             <li><a href="https://github.com/speakershaha/robust-psd-bench">Repository</a></li>
+            <li><a href="https://speakershaha.github.io/robust-psd-bench/">Live Interactive Showcase</a></li>
             <li><a href="https://github.com/speakershaha/robust-psd-bench/blob/main/docs/REPORT.md">Empirical report</a></li>
             <li><a href="https://github.com/speakershaha/robust-psd-bench/blob/main/docs/THEORY.md">Mathematical reference</a></li>
             <li><a href="https://github.com/speakershaha/robust-psd-bench/blob/main/CITATION.cff">Citation</a></li>
@@ -138,10 +144,22 @@
             </a>
           </header>
           <p>Companion embedded library for power spectral density estimation from streamed samples.</p>
+          <ul class="link-list" aria-label="C99 library resources">
+            <li><a href="case-study/">Technical Engineering Report (EN)</a></li>
+            <li><a href="case-study/zh/" lang="zh-Hans" hreflang="zh-Hans">中文配套版</a></li>
+          </ul>
           <dl class="spec-grid">
             <div>
-              <dt>Core memory</dt>
+              <dt>Host core memory</dt>
               <dd><strong>76,582 B</strong> caller-owned workspace (<code>N=256</code>, <code>hop=128</code>, <code>Kmax=63</code>) and <strong>448 B</strong> maximum single core stack frame. Zero core heap allocation verified with <code>nm -u</code>. The core archive has 0 B each in <code>.data</code> and <code>.bss</code>.</dd>
+            </div>
+            <div>
+              <dt>ARM Cortex-M4F footprint</dt>
+              <dd>The linked verification ELF used <strong>16,025 B Flash</strong> and <strong>79,740 B static SRAM</strong>, excluding the runtime stack. <code>librpsd_static.a</code> contained 5,630 B of <code>.text</code> and 0 B each of <code>.rodata</code>, <code>.data</code>, and <code>.bss</code>.</dd>
+            </div>
+            <div>
+              <dt>Bare-metal checks and fuzz testing</dt>
+              <dd>QEMU <code>mps2-an386</code> passed <strong>6/6 checks</strong>. ASan/UBSan covered <strong>100,000 fuzz cases</strong> and <strong>1,740,906 API calls</strong> with zero findings.</dd>
             </div>
             <div>
               <dt>Python ↔ C99 parity and fault tests</dt>
@@ -178,25 +196,61 @@
           <header class="project-header">
             <div>
               <h3><a href="https://github.com/speakershaha/mcp-fixture-diff">mcp-fixture-diff</a></h3>
-              <p class="metadata">v0.2.0</p>
+              <p class="metadata">Package 0.2.0</p>
+            </div>
+            <a class="ci-link" href="https://github.com/speakershaha/mcp-fixture-diff/actions/workflows/ci.yml">
+              <img src="https://github.com/speakershaha/mcp-fixture-diff/actions/workflows/ci.yml/badge.svg" alt="mcp-fixture-diff GitHub Actions CI status">
+            </a>
+          </header>
+          <p>Fixture diffing utility for reproducible MCP workflows. All 26 tests passed on Python 3.10 and 3.12.</p>
+          <p>Trace classification scored 12/12 on dev and 6/6 on holdout, versus 8/12 and 5/6 for the schema-only baseline.</p>
+        </article>
+
+        <article class="card">
+          <header class="project-header">
+            <div>
+              <h3><a href="https://github.com/speakershaha/my-agent-skills">my-agent-skills</a></h3>
+              <p class="metadata"><code>c99-embedded-audit</code></p>
             </div>
           </header>
-          <p>Fixture diffing utility for reproducible MCP workflows.</p>
+          <p>The embedded audit skill passed 6/6 routing cases with zero false positives or negatives. Its static audit scanner was smoke-tested on <code>robust-psd-c@013c861</code>.</p>
+          <ul class="link-list" aria-label="Embedded audit resources">
+            <li><a href="https://github.com/speakershaha/my-agent-skills/blob/4cfed16edb94de6443cdc8b0982b52c6bc7c9912/c99-embedded-audit/EVAL_REPORT.md">Routing evaluation and scanner smoke test</a></li>
+          </ul>
         </article>
       </div>
     </section>
 
     <section class="page-section" id="open-source" aria-labelledby="open-source-title">
       <h2 id="open-source-title">Open-Source Contributions</h2>
-      <div class="open-source-entry">
-        <h3><a href="https://github.com/google-deepmind/formal-conjectures">google-deepmind/formal-conjectures</a></h3>
-        <span class="pill">Lean 4</span>
+      <div class="contribution-groups">
+        <div>
+          <h3><a href="https://github.com/ARM-software/CMSIS-DSP">ARM-software/CMSIS-DSP</a></h3>
+          <ul class="pr-list">
+            <li><a href="https://github.com/ARM-software/CMSIS-DSP/pull/389">PR #389 · Fix strict aliasing in scalar FFT bit reversal</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3><a href="https://github.com/numba/numba">numba/numba</a></h3>
+          <ul class="pr-list">
+            <li><a href="https://github.com/numba/numba/pull/11039">PR #11039 · Preserve 0-D array views with ellipsis indexing</a></li>
+            <li><a href="https://github.com/numba/numba/pull/11040">PR #11040 · Fix CFGraph postorder for cross edges</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3><a href="https://github.com/mne-tools/mne-python">mne-tools/mne-python</a></h3>
+          <ul class="pr-list">
+            <li><a href="https://github.com/mne-tools/mne-python/pull/14674">PR #14674 · Support pickling non-preloaded EpochsFIF</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3><a href="https://github.com/google-deepmind/formal-conjectures">google-deepmind/formal-conjectures</a></h3>
+          <ul class="pr-list">
+            <li><a href="https://github.com/google-deepmind/formal-conjectures/pull/9630">PR #9630 · Formalize Terai’s conjecture</a><br><span class="metadata">Passed cla/google and received approval from bocowgill.</span></li>
+            <li><a href="https://github.com/google-deepmind/formal-conjectures/pull/9649">PR #9649 · Formalize cyclic Legendre pairs</a></li>
+          </ul>
+        </div>
       </div>
-      <ul class="link-list pr-list">
-        <li><a href="https://github.com/google-deepmind/formal-conjectures/pull/9630">PR #9630 · Terai’s conjecture on exponential equations</a></li>
-        <li><a href="https://github.com/google-deepmind/formal-conjectures/pull/9649">PR #9649 · Cyclic Legendre pairs conjecture</a></li>
-        <!-- FUTURE UPSTREAM PR: Add a list item with the public PR URL and contribution title. -->
-      </ul>
     </section>
 
     <section class="page-section" id="stack" aria-labelledby="stack-title">
@@ -220,7 +274,7 @@
           <dl>
             <dt>TypeScript</dt><dd>Codex TypeScript SDK integration from the Node.js ESM bridge.</dd>
             <dt>CMake/CTest</dt><dd>Build and test the embedded PSD library.</dd>
-            <dt>GitHub Actions</dt><dd>CI for both PSD projects and the delegation bridge.</dd>
+            <dt>GitHub Actions</dt><dd>CI for both PSD projects, the delegation bridge, and the fixture diff tool.</dd>
           </dl>
         </div>
       </div>

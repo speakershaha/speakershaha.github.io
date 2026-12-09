@@ -1,6 +1,12 @@
 # speakershaha.github.io
 
-Static GitHub Pages portfolio. Serve the repository root with no build step.
+Static GitHub Pages portfolio for signal processing, embedded verification, open-source contributions, and reproducible tooling.
+
+## Site contents
+
+- [Portfolio](https://speakershaha.github.io/) with featured projects, upstream pull requests, technical stack, and contact information.
+- [Technical Engineering Report (EN)](https://speakershaha.github.io/case-study/) and [Chinese companion](https://speakershaha.github.io/case-study/zh/) covering the PSD benchmark and the Cortex-M4F verification of [robust-psd-c v0.2.0](https://github.com/speakershaha/robust-psd-c/releases/tag/v0.2.0).
+- [Public CV](https://speakershaha.github.io/assets/cv/CV.pdf) at `assets/cv/CV.pdf`.
 
 ## Local preview
 
@@ -8,8 +14,7 @@ From this directory, run `python -m http.server 8000 --bind 127.0.0.1` and open 
 
 ## Maintenance
 
-- **Display name.** Edit the hero `h1` in `index.html`. The header brand is the GitHub handle.
-- **C99 release.** The `robust-psd-c` project card and profile README document the public `v0.1.0` release. When updating them, verify the release tag and CMake/CTest workflow, then check the memory, golden parity, software-only fault harness, and host timing figures against the release README. Keep the hardware, compiler, build geometry, and record count with the measurements.
-- **CV.** Place the PDF at `assets/cv/CV.pdf`. Update both links marked `CV LINK` in `index.html` to point to that file, and update the profile README link to point to the published PDF.
-- **Upstream PRs.** Find `FUTURE UPSTREAM PR` in `index.html` and add a list item with the verified contribution title and public PR URL. Add the corresponding Markdown entry to the profile README.
-- **Figures.** The PNGs in `assets/figures/` are verbatim copies from `robust-psd-bench`. When updating them, check the captions, source links, dimensions, and image descriptions against the new files.
+- Keep project versions and measurement conditions aligned across `index.html`, both case-study pages, the [profile README](https://github.com/speakershaha/speakershaha), and the CV. Verify the linked release, build geometry, target and host measurements, numerical parity, and fault tests against the project evidence.
+- Update the upstream pull request lists in the homepage, profile, and CV together. Verify titles, URLs, and current review information upstream.
+- Publish the one-page CV at `assets/cv/CV.pdf` after checking its text and public contact links. The homepage, both reports, and the profile link to this file.
+- The PNGs under `assets/figures/` come from `robust-psd-bench`. Check captions, links, dimensions, and image descriptions when replacing them.

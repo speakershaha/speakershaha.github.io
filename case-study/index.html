@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html class="report-root" lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Engineering writing sample on robust spectral estimation, its streaming C99 implementation, and the scope of Cortex-M4F verification.">
+  <title>Robust Spectral Estimation in Streaming C99 | speakershaha</title>
+  <link rel="alternate" hreflang="zh-CN" href="zh/">
+  <link rel="stylesheet" href="../styles.css">
+  <script src="../main.js" defer></script>
+</head>
+<body class="report-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap report-header-inner">
+      <a class="brand" href="../">Home</a>
+      <a class="lang-switch" href="zh/" lang="zh-CN" hreflang="zh-CN">中文版</a>
+      <button class="theme-toggle" type="button" aria-pressed="false" hidden>Dark mode</button>
+    </div>
+  </header>
+
+  <main class="wrap report-article" id="main" tabindex="-1">
+    <article>
+      <header class="report-intro">
+        <p class="metadata">Technical Engineering Report · Writing Sample · speakershaha</p>
+        <h1>Robust Spectral Estimation in Streaming C99</h1>
+        <p class="lead">How burst geometry affects power spectral density (PSD) estimates, how the Python reference was carried into a zero-heap C99 library, and what the host and emulated target tests establish.</p>
+        <ul class="link-list" aria-label="Project releases and CV">
+          <li><a href="https://github.com/speakershaha/robust-psd-bench/releases/tag/v0.5.0">robust-psd-bench v0.5.0</a></li>
+          <li><a href="https://github.com/speakershaha/robust-psd-c/releases/tag/v0.2.0">robust-psd-c v0.2.0</a></li>
+          <li><a href="../assets/cv/CV.pdf">Download CV</a></li>
+        </ul>
+        <nav class="report-contents" aria-label="Report sections">
+          <ul class="link-list">
+            <li><a href="#benchmark">Benchmarks</a></li>
+            <li><a href="#implementation">C99 implementation</a></li>
+            <li><a href="#parity">Numerical parity</a></li>
+            <li><a href="#verification">Verification</a></li>
+            <li><a href="#limitations">Honest limitations</a></li>
+          </ul>
+        </nav>
+      </header>
+
+      <section class="page-section" id="benchmark" aria-labelledby="benchmark-title">
+        <h2 id="benchmark-title">Empirical benchmarks</h2>
+        <p>The benchmark tests how sample-level burst placement changes window-level contamination and band mean absolute error (MAE). M1–M4 address estimator error. M5 evaluates the pointwise coverage of a nominal 95% interval. <a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/docs/REPORT.md">Empirical report and methods</a></p>
+        <ul>
+          <li><strong>M1 · Burst fragmentation.</strong> Fragmenting a 256-sample burst into single-sample bursts at fixed duty and injected energy increased Median Welch band MAE by <strong>+3.8823 dB</strong> (95% record-bootstrap CI 3.8589–3.9057 dB). <a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/results/pilot-01/summary.json">Pilot results</a></li>
+          <li><strong>M2 · Paired baselines.</strong> Across 128 paired seeds at burst length <var>L</var> = 16 samples, band MAE was <strong>1.9110 dB</strong> for Median Welch, <strong>0.9716 dB</strong> for Blind MAD-Schwock, and <strong>4.3137 dB</strong> for the support-counting oracle. Counting weak taper-edge overlaps inflated the oracle’s correction. <a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/results/bench-v0.1/summary.json">Paired benchmark results</a></li>
+          <li><strong>M3 · Matched frame masks.</strong> With identical 16/63 frame support masks, concentrated minus dispersed band MAE was <strong>−0.5923 dB</strong> for Median Welch and <strong>−1.0436 dB</strong> for UTOSF. Identical support counts can therefore yield different errors under different intraframe placements. <a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/docs/REPORT.md#matched-mask-control">Matched-mask protocol and results</a></li>
+        </ul>
+        <figure>
+          <div class="figure-frame">
+            <img src="../assets/figures/baselines_comparison.png" width="1680" height="720" loading="lazy" decoding="async" alt="Band error by burst length for the paired baselines, alongside true and estimated contaminated-frame fractions.">
+          </div>
+          <figcaption><strong>M2.</strong> Band MAE and contaminated-frame fraction by burst length across 128 paired seeds. Shading marks occupancy of at least 50%. <a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/results/bench-v0.1/baselines_comparison.png">Source figure</a> · <a href="https://speakershaha.github.io/robust-psd-bench/">Interactive benchmark showcase</a></figcaption>
+        </figure>
+
+        <h3>M4 · Semi-synthetic bursts on real hydrophone recordings</h3>
+        <p>The recordings supplied the background for injected bursts in 114 disjoint segment pairs from six NOAA/U.S. Navy SanctSound sites. The paired reference uses the original version of the injection segment. The adjacent reference uses its uninjected neighbor. UTOSF had the lowest overall MAE under both references. Blind MAD’s improvement at synthetic <var>L</var> = 16 in M2 did not carry over to the M4 site average. <a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/results/real-v0.4/summary.json">M4 results</a> · <a href="https://www.fisheries.noaa.gov/inport/item/80343">SanctSound source data</a></p>
+        <table class="data-table">
+          <caption>M4 site-averaged band MAE (dB)</caption>
+          <thead><tr><th scope="col">Estimator</th><th class="num" scope="col">Paired</th><th class="num" scope="col">Adjacent</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">UTOSF</th><td class="num">3.3572</td><td class="num">3.9769</td></tr>
+            <tr><th scope="row">Median Welch</th><td class="num">3.9741</td><td class="num">4.3890</td></tr>
+            <tr><th scope="row">Mean Welch</th><td class="num">5.6829</td><td class="num">6.6668</td></tr>
+            <tr><th scope="row">Blind MAD</th><td class="num">4.3425</td><td class="num">4.6552</td></tr>
+          </tbody>
+        </table>
+        <figure>
+          <div class="figure-frame">
+            <img src="../assets/figures/real_sensor_comparison.png" width="2160" height="900" loading="lazy" decoding="async" alt="Paired-reference band error by burst length and gains over Median Welch at each of the six hydrophone sites.">
+          </div>
+          <figcaption><strong>M4.</strong> Paired-reference band MAE by burst length and gains over Median Welch by site. Positive gain denotes lower error. <a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/results/real-v0.4/real_sensor_comparison.png">Source figure</a> · <a href="https://speakershaha.github.io/robust-psd-bench/">Interactive benchmark showcase</a></figcaption>
+        </figure>
+
+        <h3>M5 · Interval coverage with overlapping frames</h3>
+        <p>On 600 held-out AR(2) records at pole radius <var>r</var> = 0.95 and 75% overlap, 13 frames corresponded to 7.030 equivalent independent segments. Using the equivalent count raised observed coverage at the same Hann-convolved peak from <strong>90.50% to 95.83%</strong>. Hann smoothing attenuated the target peak by 0.277 dB (convolved-to-true level difference −0.276962 dB). <a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/results/q2-coverage-v0.5/summary.json">M5 coverage results</a></p>
+      </section>
+
+      <section class="page-section" id="implementation" aria-labelledby="implementation-title">
+        <h2 id="implementation-title">Streaming C99 implementation</h2>
+        <p>The core processes finite records in a caller-owned workspace. Sample sequence numbers and flags govern frame assembly. A forward gap or explicit discontinuity restarts contiguous frame assembly, duplicate or out-of-order blocks are rejected before mutation, and clip flags are counted in telemetry. The caller queries PSD and diagnostics and resets the workspace at record boundaries. <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/include/rpsd.h">Public C API</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#data-path">Implementation notes</a></p>
+        <figure class="svg-figure pipeline-figure">
+          <svg viewBox="0 0 360 338" role="img" aria-labelledby="pipeline-svg-title pipeline-svg-desc" xmlns="http://www.w3.org/2000/svg">
+            <title id="pipeline-svg-title">Streaming PSD architecture</title>
+            <desc id="pipeline-svg-desc">Sample blocks enter a sequence-checked ring buffer. Hann-windowed FFT frames supply periodograms to all estimators and tapered frame energy to the Blind MAD estimator. All state lives in caller-owned storage.</desc>
+            <defs><marker id="pipeline-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="svg-primary" d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+            <g class="svg-track">
+              <rect x="32" y="6" width="296" height="45" rx="5"/>
+              <rect x="32" y="72" width="296" height="48" rx="5"/>
+              <rect x="32" y="141" width="296" height="39" rx="5"/>
+              <rect x="5" y="203" width="169" height="48" rx="5"/>
+              <rect x="186" y="203" width="169" height="48" rx="5"/>
+              <rect x="5" y="276" width="169" height="45" rx="5"/>
+              <rect x="186" y="276" width="169" height="45" rx="5"/>
+            </g>
+            <g class="svg-connector" marker-end="url(#pipeline-arrow)">
+              <path d="M180 51 V70"/><path d="M180 120 V139"/>
+              <path d="M180 180 V191 H89 V201"/><path d="M180 180 V191 H270 V201"/>
+              <path d="M89 251 V274"/><path d="M270 251 V274"/><path d="M89 251 V263 H220 V274"/>
+            </g>
+            <g text-anchor="middle">
+              <text class="svg-heading" x="180" y="25">Sample blocks</text>
+              <text class="svg-note" x="180" y="41">First sample index and stream flags</text>
+              <text class="svg-heading" x="180" y="92">Ring buffer and frame assembly</text>
+              <text class="svg-note" x="180" y="109">Sequence checks and gap handling</text>
+              <text class="svg-heading" x="180" y="165">Periodic Hann + radix-2 FFT</text>
+              <text class="svg-heading" x="89" y="223">Periodograms</text>
+              <text class="svg-note" x="89" y="239">One-sided PSD per frame</text>
+              <text class="svg-heading" x="270" y="223">Tapered log energy</text>
+              <text class="svg-note" x="270" y="239">MAD mask and p̂</text>
+              <text class="svg-heading" x="89" y="303">Mean / Median Welch</text>
+              <text class="svg-heading" x="270" y="303">Blind MAD-Schwock</text>
+            </g>
+          </svg>
+          <figcaption>The C library exposes three estimators. Blind MAD-Schwock uses the high-energy mask to estimate contamination and corrects the per-bin median across all complete frames. <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/src/blind_mad.c">Blind MAD implementation</a></figcaption>
+        </figure>
+
+        <h3>Linked memory footprint</h3>
+        <p>The Cortex-M4F size fixture uses <code>N=256</code>, <code>hop=128</code>, <code>Kmax=63</code>, and <code>fs=1024 Hz</code>. The archive includes 5,038 B of core code and a 592 B ABI object. <code>arm-none-eabi-nm -u</code> found zero references to <code>malloc</code>, <code>calloc</code>, <code>realloc</code>, or <code>free</code>. The linked image includes startup and fixture code as well as software binary64 arithmetic helpers and math routines. <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#arm-cortex-m4f-cross-compilation--qemu-verification">Size and symbol evidence</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/embedded/cm4_size_verify.c">Size fixture</a></p>
+        <div class="report-figure-grid">
+          <figure class="svg-figure">
+            <svg viewBox="0 0 360 166" role="img" aria-labelledby="flash-svg-title flash-svg-desc" xmlns="http://www.w3.org/2000/svg">
+              <title id="flash-svg-title">Archive code and linked Flash sections</title>
+              <desc id="flash-svg-desc">Archive code is 5,630 bytes. Linked Flash is 16,025 bytes, including 15,440 bytes of text and 513 bytes of read-only data.</desc>
+              <text class="svg-heading" x="10" y="20">Code and Flash sections</text>
+              <text x="10" y="48">Archive · 5,630 B</text>
+              <rect class="svg-track" x="10" y="57" width="340" height="13"/>
+              <rect class="svg-primary" x="10" y="57" width="119.45" height="13"/>
+              <text x="10" y="96">Linked ELF · 16,025 B</text>
+              <rect class="svg-primary" x="10" y="105" width="327.59" height="13"/>
+              <rect class="svg-secondary" x="337.59" y="105" width="10.88" height="13"/>
+              <rect class="svg-track" x="348.47" y="105" width="1.53" height="13"/>
+              <rect class="svg-primary" x="10" y="136" width="9" height="9"/>
+              <text class="svg-note" x="24" y="145">.text</text>
+              <rect class="svg-secondary" x="83" y="136" width="9" height="9"/>
+              <text class="svg-note" x="97" y="145">.rodata</text>
+              <rect class="svg-track" x="177" y="136" width="9" height="9"/>
+              <text class="svg-note" x="191" y="145">Vector table + unwind index</text>
+            </svg>
+            <figcaption>Both bars use the linked Flash total as their scale. The archive code sums <code>.text</code> and <code>.text.*</code>.</figcaption>
+          </figure>
+          <figure class="svg-figure">
+            <svg viewBox="0 0 360 166" role="img" aria-labelledby="sram-svg-title sram-svg-desc" xmlns="http://www.w3.org/2000/svg">
+              <title id="sram-svg-title">Static SRAM and workspace share</title>
+              <desc id="sram-svg-desc">The archive has zero bytes of static SRAM sections. The linked ELF has 79,740 bytes of BSS, of which 76,583 bytes are the workspace array. Stack usage is additional.</desc>
+              <text class="svg-heading" x="10" y="20">Static SRAM sections</text>
+              <text x="10" y="48">Archive · 0 B</text>
+              <rect class="svg-track" x="10" y="57" width="340" height="13"/>
+              <text x="10" y="96">Linked ELF · 79,740 B</text>
+              <rect class="svg-secondary" x="10" y="105" width="340" height="13"/>
+              <rect class="svg-primary" x="10" y="105" width="326.54" height="13"/>
+              <rect class="svg-primary" x="10" y="136" width="9" height="9"/>
+              <text class="svg-note" x="24" y="145">Workspace · 76,583 B</text>
+              <rect class="svg-secondary" x="205" y="136" width="9" height="9"/>
+              <text class="svg-note" x="219" y="145">Other .bss</text>
+            </svg>
+            <figcaption>The workspace is part of the ELF’s <code>.bss</code>. Both artifacts have 0 B in <code>.data</code>.</figcaption>
+          </figure>
+        </div>
+        <table class="data-table">
+          <caption>Cortex-M4F section sizes (bytes)</caption>
+          <thead><tr><th scope="col">Section</th><th class="num" scope="col"><code>librpsd_static.a</code></th><th class="num" scope="col"><code>rpsd_cm4_size_verify.elf</code></th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>.text</code> (aggregate for archive)</th><td class="num">5,630</td><td class="num">15,440</td></tr>
+            <tr><th scope="row"><code>.rodata</code></th><td class="num">0</td><td class="num">513</td></tr>
+            <tr><th scope="row"><code>.isr_vector</code></th><td class="num">0</td><td class="num">64</td></tr>
+            <tr><th scope="row"><code>.ARM.exidx</code></th><td class="num">0</td><td class="num">8</td></tr>
+            <tr><th scope="row">Linked Flash total</th><td class="num">—</td><td class="num"><strong>16,025</strong></td></tr>
+            <tr><th scope="row"><code>.data</code></th><td class="num">0</td><td class="num">0</td></tr>
+            <tr><th scope="row"><code>.bss</code></th><td class="num">0</td><td class="num">79,740</td></tr>
+            <tr><th scope="row">Static SRAM (<code>.data</code> + <code>.bss</code>)</th><td class="num">0</td><td class="num"><strong>79,740</strong></td></tr>
+            <tr><th scope="row">Workspace within <code>.bss</code></th><td class="num">—</td><td class="num">76,583</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Host memory and timing baseline</h3>
+        <p>On Windows x86-64, the same geometry used a 76,582 B workspace and a maximum single core stack frame of 448 B. Timings were measured on an Intel Core Ultra 9 275HX with GCC 16.2.0 across 120 records. <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#ram-and-allocation">Host memory evidence</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#host-timing">Host timing evidence</a></p>
+        <table class="data-table">
+          <caption>Windows x86-64 operation latency (µs)</caption>
+          <thead><tr><th scope="col">Operation</th><th class="num" scope="col">P50</th><th class="num" scope="col">P99</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Push a complete record</th><td class="num">93.8</td><td class="num">166.2</td></tr>
+            <tr><th scope="row">Record-end Blind MAD-Schwock query</th><td class="num">130.5</td><td class="num">220.8</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="page-section" id="parity" aria-labelledby="parity-title">
+        <h2 id="parity-title">Python–C99 numerical parity</h2>
+        <p>The GCC Q1 comparison used seeds 30000–30127 (128 held-out seeds × 9 conditions) plus 25 boundary fixtures. It exercised batch, sample-by-sample, random-block, and whole-frame inputs for the three C estimators against the Python reference. Band MAE difference is the absolute difference between the errors each implementation obtained against the reference PSD over 64–448 Hz. <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#python--c99-golden-comparison">Golden comparison results</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/tests/golden/compare.py">Comparison harness</a></p>
+        <p class="callout"><strong>3.42e-14 dB maximum bin discrepancy</strong> (3.4233625062641829e-14 dB) across 14,124 PSD comparisons. Maximum band MAE difference was 7.11e-15 dB (7.1054273576010019e-15 dB). The 874,656 mask-bit comparisons had zero mismatches, and max Δp̂ was 0.</p>
+        <p>The separate standalone GCC and MSVC runs each passed 1,056 PSD comparisons and 51,372 mask-bit comparisons. Both had a peak bin discrepancy of 3.37514613e-14 dB. <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#python--c99-golden-comparison">Standalone results</a></p>
+      </section>
+
+      <section class="page-section" id="verification" aria-labelledby="verification-title">
+        <h2 id="verification-title">Target and fault verification</h2>
+        <h3>Bare-metal Cortex-M4F in QEMU</h3>
+        <p>The build used <code>arm-none-eabi-gcc 14.2.1</code> and QEMU 10.2.1 with <code>mps2-an386</code>. The test image <code>rpsd_cm4_qemu_test.elf</code> passed all six checks and exited with status 0. <a href="https://github.com/speakershaha/robust-psd-c/actions/runs/48245298361">CI run 48245298361</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/embedded/cm4_qemu_test.c">Test firmware</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/embedded/cm4_golden_checks.h">Golden fixtures</a></p>
+        <table class="data-table qemu-table">
+          <caption>QEMU golden checks · 6/6 passed</caption>
+          <thead><tr><th scope="col">Check</th><th scope="col">Verified condition</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Startup</th><td><code>.data</code> initialized and <code>.bss</code> zeroed.</td></tr>
+            <tr><th scope="row">Clean cosine</th><td><code>N=64</code> cosine fixture matched.</td></tr>
+            <tr><th scope="row">Clean multitone</th><td><code>N=256</code> multitone fixture matched.</td></tr>
+            <tr><th scope="row">Burst suppression</th><td>Mask <code>001000010000010</code>, <code>flagged=3</code>, <code>p_hat=0.2</code>, <code>n_clean=12</code>, and &gt;100× suppression relative to Mean Welch at the checked bin.</td></tr>
+            <tr><th scope="row">Subnormal underflow</th><td>Input 2<sup>−600</sup> yielded the exact PSD 2<sup>−178</sup>.</td></tr>
+            <tr><th scope="row">Stream contract</th><td>Discontinuity, sequence, clipping and reset checks passed.</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Deterministic fuzzing</h3>
+        <p>Seed <code>0x5250534456303230</code> exercised 100,000 cases across seven categories and made 1,740,906 API calls. The harness checks guard canaries, finite nonnegative PSDs, valid mask bits, and byte-for-byte preservation of workspace and guarded outputs on rejection. GCC ASan/UBSan passed in 2.10 s and Clang ASan/UBSan in 1.14 s, both with zero findings. <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#property--fuzz-stress-testing">Fuzz results</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/tests/fuzz/test_fuzz.c">Fuzz harness</a> · <a href="https://github.com/speakershaha/robust-psd-c/actions/runs/48245298361">CI evidence</a></p>
+        <figure class="svg-figure">
+          <svg viewBox="0 0 360 295" role="img" aria-labelledby="fuzz-svg-title fuzz-svg-desc" xmlns="http://www.w3.org/2000/svg">
+            <title id="fuzz-svg-title">Fuzz case counts and API outcomes</title>
+            <desc id="fuzz-svg-desc">The first five categories had 14,286 cases each and the remaining two had 14,285 each. Of 1,740,906 API calls, 1,006,319 were accepted and 734,587 rejected.</desc>
+            <text class="svg-heading" x="10" y="20">100,000 cases across seven categories</text>
+            <g class="svg-primary">
+              <rect x="169" y="42" width="119" height="8"/><rect x="169" y="65" width="119" height="8"/>
+              <rect x="169" y="88" width="119" height="8"/><rect x="169" y="111" width="119" height="8"/>
+              <rect x="169" y="134" width="119" height="8"/><rect x="169" y="157" width="118.992" height="8"/>
+              <rect x="169" y="180" width="118.992" height="8"/>
+            </g>
+            <g class="svg-note">
+              <text x="10" y="50">Nonfinite / signed zero</text><text x="350" y="50" text-anchor="end">14,286</text>
+              <text x="10" y="73">Numeric boundaries</text><text x="350" y="73" text-anchor="end">14,286</text>
+              <text x="10" y="96">Zero / DC frames</text><text x="350" y="96" text-anchor="end">14,286</text>
+              <text x="10" y="119">Dropouts / sequence</text><text x="350" y="119" text-anchor="end">14,286</text>
+              <text x="10" y="142">ADC clipping / flags</text><text x="350" y="142" text-anchor="end">14,286</text>
+              <text x="10" y="165">Native validation</text><text x="350" y="165" text-anchor="end">14,285</text>
+              <text x="10" y="188">ABI v1 validation</text><text x="350" y="188" text-anchor="end">14,285</text>
+            </g>
+            <text class="svg-heading" x="10" y="221">1,740,906 API calls</text>
+            <rect class="svg-secondary" x="10" y="232" width="340" height="15"/>
+            <rect class="svg-primary" x="10" y="232" width="196.53" height="15"/>
+            <text class="svg-note" x="10" y="268">Accepted · 1,006,319</text>
+            <text class="svg-note" x="350" y="268" text-anchor="end">Rejected · 734,587</text>
+          </svg>
+          <figcaption>Case bars use a common scale. The stacked bar shows the fraction of API calls accepted or rejected across all cases.</figcaption>
+        </figure>
+
+        <h3>Software-only HIL and automated static audit</h3>
+        <p>The software-only HIL fault harness generated 287 event rows per run on GCC and MSVC. Injected spikes, bursts, dropouts, and clipping exercised the stream API and its recovery behavior, as well as the harness alarm state machine. <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#software-only-hil">Fault results</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/tests/hil/test_hil.c">Fault harness</a></p>
+        <p>The <code>c99-embedded-audit</code> skill in <code>my-agent-skills</code> matched 6/6 deterministic routing cases with zero false positives or false negatives. Its read-only scanner was smoke-tested against <code>robust-psd-c@013c861</code>. The routing counts describe the evaluation cases and the scanner uses source and artifact heuristics. <a href="https://github.com/speakershaha/my-agent-skills/blob/4cfed16edb94de6443cdc8b0982b52c6bc7c9912/c99-embedded-audit/EVAL_REPORT.md">Pinned audit evaluation</a></p>
+      </section>
+
+      <section class="page-section" id="limitations" aria-labelledby="limitations-title">
+        <h2 id="limitations-title">Honest Limitations</h2>
+        <ul>
+          <li><strong>Physical target and acquisition.</strong> No physical Cortex-M4F development board has been tested, and there are no hardware ADC captures or oscilloscope or logic-analyzer measurements. Verification of the target and stream behavior is limited to cross-compilation, QEMU <code>mps2-an386</code>, and software-only HIL. <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#limits">Documented limits</a></li>
+          <li><strong>Analog validation.</strong> Analog front-end (AFE) SPICE Monte Carlo tolerance regression and physical mixed-signal benchtop validation remain planned next-stage work. Neither has been executed or published.</li>
+          <li><strong>Timing and SRAM.</strong> The 93.8 / 166.2 µs and 130.5 / 220.8 µs P50/P99 results are Windows x86-64 host measurements. Cycle-accurate MCU DWT cycle counts are unavailable. The 79,740 B of static SRAM in <code>rpsd_cm4_size_verify.elf</code> excludes the runtime call stack. The 448 B host figure describes a single core stack frame. <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#host-timing">Host timing</a> · <a href="https://github.com/speakershaha/robust-psd-c/blob/v0.2.0/README.md#arm-cortex-m4f-cross-compilation--qemu-verification">Linked footprint</a></li>
+          <li><strong>Sensor generalization.</strong> M4 uses one short excerpt from each of six sites and semi-synthetic injections. The scores characterize those excerpts and references. <a href="https://github.com/speakershaha/robust-psd-bench/blob/v0.5.0/docs/REPORT.md#m4--real-public-sensor-semi-synthetic-validation">M4 protocol and scope</a></li>
+        </ul>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

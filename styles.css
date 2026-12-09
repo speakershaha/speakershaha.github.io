@@ -205,6 +205,7 @@ h1 {
 }
 
 .actions { margin-top: 1.6rem; }
+.writing-sample { margin-top: 1rem; }
 
 .research-tracks,
 .link-list {
@@ -251,8 +252,7 @@ h2 {
 .flagship,
 .companion { grid-column: 1 / -1; }
 
-.project-header,
-.open-source-entry {
+.project-header {
   display: flex;
   flex-wrap: wrap;
   align-items: start;
@@ -399,9 +399,15 @@ dt { font-weight: 650; }
 dd { color: var(--muted); }
 .project-details { padding-left: 1.15rem; margin-block: 0.6rem; }
 .project-details li + li { margin-top: 0.35rem; }
-.open-source-entry { align-items: center; }
-.open-source-entry h3 { overflow-wrap: anywhere; }
-.pr-list { margin-top: 0.45rem; }
+.contribution-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 2rem;
+}
+
+.contribution-groups h3 { overflow-wrap: anywhere; }
+.pr-list { margin-top: 0.45rem; padding-inline-start: 1.15rem; }
+.pr-list li + li { margin-top: 0.3rem; }
 .stack-grid h3 { margin-bottom: 0.65rem; font-size: 1rem; }
 .stack-grid dt:not(:first-child) { margin-top: 0.5rem; }
 .stack-grid dd { font-size: 0.9rem; }
@@ -439,9 +445,108 @@ dd { color: var(--muted); }
   .hero,
   .project-grid,
   .evidence-grid,
+  .contribution-groups,
   .spec-grid,
   .stack-grid { grid-template-columns: minmax(0, 1fr); }
 
   .evidence,
   .evidence:nth-child(n + 4) { grid-column: auto; }
+}
+
+.report-root { scroll-padding-top: 5rem; }
+.report-page .site-header { position: sticky; }
+
+.report-page .report-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding-block: 0.35rem;
+}
+
+.report-header-inner .brand { margin-inline-end: auto; }
+
+.report-header-inner .lang-switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.report-article { max-width: 59rem; }
+.report-article .report-intro { padding-block: clamp(2rem, 6vw, 4.5rem) 1.5rem; }
+.report-article .report-intro h1 { margin-block: 0.45rem 0.9rem; font-size: clamp(2.2rem, 6vw, 4.5rem); }
+.report-article .report-contents { margin-top: 1.25rem; }
+.report-article .page-section > * + * { margin-top: 1rem; }
+.report-article .page-section > h3 { margin-top: 1.6rem; }
+.report-article .page-section ul:not(.link-list) { padding-inline-start: 1.2rem; }
+.report-article ul:not(.link-list) li + li { margin-top: 0.4rem; }
+
+.report-article .data-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.report-article .data-table caption {
+  padding-bottom: 0.45rem;
+  font-weight: 650;
+  text-align: start;
+}
+
+.report-article .data-table :is(th, td) {
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.report-article .data-table thead,
+.report-article .data-table tfoot { background: var(--inset); }
+.report-article .data-table .num { width: 29%; text-align: end; }
+.report-article .qemu-table th:first-child { width: 31%; }
+
+.report-article .report-figure-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.report-article .svg-figure {
+  min-width: 0;
+  padding: clamp(0.7rem, 2vw, 1.1rem);
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: var(--surface);
+}
+
+.report-article .svg-figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+  fill: var(--text);
+  font: 14px system-ui, sans-serif;
+}
+
+.report-article .pipeline-figure svg { max-width: 34rem; }
+.report-article .svg-heading { font-weight: 650; }
+.report-article .svg-note { fill: var(--muted); font-size: 12px; }
+.report-article .svg-track { fill: var(--inset); stroke: var(--line); }
+.report-article .svg-primary { fill: var(--accent); }
+.report-article .svg-secondary { fill: color-mix(in srgb, var(--muted) 55%, var(--surface)); }
+.report-article .svg-connector { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+
+.report-article .callout {
+  padding: 0.8rem 1rem;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--inset);
+}
+
+@media (max-width: 767px) {
+  .report-article .report-figure-grid { grid-template-columns: minmax(0, 1fr); }
+  .report-article .data-table { font-size: 0.85rem; }
+  .report-article .data-table :is(th, td) { padding-inline: 0.35rem; }
 }

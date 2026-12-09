@@ -42,7 +42,7 @@ updateTheme();
 themeToggle.hidden = false;
 
 const tabList = document.querySelector(".figure-tabs");
-const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
+const tabs = Array.from(tabList?.querySelectorAll('[role="tab"]') ?? []);
 const panels = tabs.map((tab) => document.getElementById(tab.getAttribute("aria-controls")));
 
 function selectFigure(index) {
@@ -87,5 +87,7 @@ tabs.forEach((tab, index) => {
   });
 });
 
-selectFigure(0);
-tabList.hidden = false;
+if (tabList) {
+  selectFigure(0);
+  tabList.hidden = false;
+}
