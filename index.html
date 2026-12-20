@@ -1,299 +1,98 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="An undergraduate engineering portfolio covering signal processing, Lean 4 contributions, and reproducible AI tooling.">
-  <title>speakershaha — Electronic Information Engineering Portfolio</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="main.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Xiaosheng Han, Electronic Information Engineering undergraduate at Southwest University. Signal processing, streaming C99 and verification.">
+<title>Xiaosheng Han — Signal processing & verification</title>
+<link rel="stylesheet" href="signal.css">
+<script src="signal.js" defer></script>
 </head>
-<body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="#top">speakershaha</a>
-      <nav class="site-nav" aria-label="Main navigation">
-        <a href="#projects">Projects</a>
-        <a href="case-study/">Case Study</a>
-        <a href="#open-source">Open Source</a>
-        <a href="#stack">Stack</a>
-        <a href="#contact">Contact</a>
-      </nav>
-      <button class="theme-toggle" type="button" aria-pressed="false" hidden>Dark mode</button>
-    </div>
-  </header>
-
-  <main class="wrap" id="main" tabindex="-1">
-    <section class="hero" id="top" aria-labelledby="display-name">
-      <div>
-        <h1 id="display-name">speakershaha</h1>
-        <p class="position">Undergraduate in Electronic Information Engineering · Southwest University</p>
-        <div class="actions">
-          <a class="button primary" href="https://github.com/speakershaha">GitHub</a>
-          <a class="button" href="mailto:hanxiaosheng536@gmail.com">Email</a>
-          <a class="button" href="assets/cv/CV.pdf">Download CV</a>
-        </div>
-        <ul class="link-list writing-sample" aria-label="Writing sample">
-          <li><a href="case-study/">Technical Engineering Report (EN)</a></li>
-          <li><a href="case-study/zh/" lang="zh-Hans" hreflang="zh-Hans">中文配套版</a></li>
-        </ul>
-      </div>
-      <ul class="research-tracks" aria-label="Areas of work">
-        <li>Signal Processing &amp; Empirical Benchmarking</li>
-        <li>Formal Verification &amp; Open-Source Contributions</li>
-        <li>AI Engineering &amp; Reproducible Tooling</li>
-      </ul>
-    </section>
-
-    <section class="page-section" id="projects" aria-labelledby="projects-title">
-      <h2 id="projects-title">Featured Projects</h2>
-
-      <div class="project-grid">
-        <article class="card flagship">
-          <header class="project-header">
-            <div>
-              <h3>robust-psd-bench</h3>
-              <p class="metadata">v0.5.0 · MIT · Python ≥ 3.11</p>
-            </div>
-            <a class="ci-link" href="https://github.com/speakershaha/robust-psd-bench/actions/workflows/ci.yml">
-              <img src="https://github.com/speakershaha/robust-psd-bench/actions/workflows/ci.yml/badge.svg?branch=main" alt="robust-psd-bench GitHub Actions CI status">
-            </a>
-          </header>
-          <p class="lead">A reproducible benchmark for power spectral density estimation under burst interference. It tests how burst placement affects spectral error and how overlapping windows affect confidence interval coverage.</p>
-          <ul class="link-list" aria-label="Benchmark resources">
-            <li><a href="https://github.com/speakershaha/robust-psd-bench">Repository</a></li>
-            <li><a href="https://speakershaha.github.io/robust-psd-bench/">Live Interactive Showcase</a></li>
-            <li><a href="https://github.com/speakershaha/robust-psd-bench/blob/main/docs/REPORT.md">Empirical report</a></li>
-            <li><a href="https://github.com/speakershaha/robust-psd-bench/blob/main/docs/THEORY.md">Mathematical reference</a></li>
-            <li><a href="https://github.com/speakershaha/robust-psd-bench/blob/main/CITATION.cff">Citation</a></li>
-          </ul>
-
-          <div class="evidence-grid">
-            <section class="evidence">
-              <h4>M1 · Burst fragmentation</h4>
-              <p class="metric">+3.8823 dB</p>
-              <p>Increase in Median Welch band MAE when a 256-sample burst was fragmented into single samples at fixed duty and injection energy (95% bootstrap CI 3.8589–3.9057 dB).</p>
-            </section>
-            <section class="evidence">
-              <h4>M2 · Paired synthetic baselines</h4>
-              <p class="metric">1.9110 → 0.9716 dB</p>
-              <p>At burst length 16, Blind MAD-Schwock lowered band MAE versus Median Welch. The support-counting oracle reached 4.3137 dB by overcorrecting weakly affected frames.</p>
-              <p class="study-setup">128 test seeds, 256/8192 active samples, 1024 Hz, 256-sample periodic Hann window, 128-sample hop, and 64–448 Hz evaluation band.</p>
-            </section>
-            <section class="evidence">
-              <h4>M3 · Matched frame support</h4>
-              <p class="metric">−0.5923 dB</p>
-              <p>Change in Median Welch MAE when the injection was concentrated instead of dispersed, with identical 16/63 frame support masks. UTOSF MAE fell by 1.0436 dB.</p>
-            </section>
-            <section class="evidence">
-              <h4>M4 · Real hydrophones</h4>
-              <p class="metric">3.3572 dB paired</p>
-              <p>UTOSF had the lowest overall MAE under both references with semi-synthetic bursts. Paired MAE was 3.9741 dB for Median Welch and 5.6829 dB for Mean Welch. Adjacent MAE was 3.9769 dB for UTOSF and 4.3890 dB for Median Welch.</p>
-              <p>Blind MAD improved on Median Welch at synthetic length 16 but had higher paired MAE on the real-site average (4.3425 dB).</p>
-              <p class="study-setup">114 disjoint segment pairs from six NOAA/Navy SanctSound sites. CI01 and CI02 at 96 kHz. FK01, FK02, GR01 and GR02 at 48 kHz.</p>
-            </section>
-            <section class="evidence">
-              <h4>M5 · Confidence interval coverage</h4>
-              <p class="metric">90.50% → 95.83%</p>
-              <p>Observed coverage of a nominal 95% convolved-peak interval before and after counting 13 frames as 7.030 equivalent independent segments at 75% overlap. The finite Hann window attenuated the target peak by 0.277 dB.</p>
-              <p class="study-setup">600 colored AR(2) test records of 1024 samples at pole radius 0.95.</p>
-            </section>
-          </div>
-
-          <div class="figure-switcher">
-            <div class="figure-tabs" aria-label="Benchmark figures" role="tablist" hidden>
-              <button id="real-tab" type="button" role="tab" aria-selected="true" aria-controls="real-panel">M4 · Real Hydrophones (NOAA SanctSound)</button>
-              <button id="baseline-tab" type="button" role="tab" aria-selected="false" aria-controls="baseline-panel" tabindex="-1">M2 · Paired Baselines (128 Seeds)</button>
-            </div>
-            <div id="real-panel" class="figure-panel">
-              <figure>
-                <div class="figure-frame">
-                  <img src="assets/figures/real_sensor_comparison.png" width="2160" height="900" loading="lazy" decoding="async" alt="Two plots showing paired-reference spectral error by burst length and site-by-site gains over Median Welch for Blind MAD and UTOSF.">
-                </div>
-                <figcaption>
-                  <strong>M4.</strong> Band MAE against the paired clean-record reference and gain over Median Welch by recording site. Positive gain means lower error.
-                  Figure from <a href="https://github.com/speakershaha/robust-psd-bench/blob/main/results/real-v0.4/real_sensor_comparison.png">speakershaha/robust-psd-bench</a>. Recordings from <a href="https://www.fisheries.noaa.gov/inport/item/80343">NOAA/Navy SanctSound (CC0-1.0)</a>.
-                  <a class="figure-full" href="assets/figures/real_sensor_comparison.png">View full-size M4 figure</a>
-                </figcaption>
-              </figure>
-            </div>
-            <div id="baseline-panel" class="figure-panel">
-              <figure>
-                <div class="figure-frame">
-                  <img src="assets/figures/baselines_comparison.png" width="1680" height="720" loading="lazy" decoding="async" alt="Two plots showing band MAE for five estimators and true versus estimated contaminated-frame fraction across burst lengths.">
-                </div>
-                <figcaption>
-                  <strong>M2.</strong> Band MAE and contaminated-frame fraction by burst length across 128 paired test seeds. Shading marks burst lengths with true frame occupancy of at least 50%.
-                  Figure from <a href="https://github.com/speakershaha/robust-psd-bench/blob/main/results/bench-v0.1/baselines_comparison.png">speakershaha/robust-psd-bench</a>.
-                  <a class="figure-full" href="assets/figures/baselines_comparison.png">View full-size M2 figure</a>
-                </figcaption>
-              </figure>
-            </div>
-          </div>
-        </article>
-
-        <article class="card companion">
-          <header class="project-header">
-            <div>
-              <h3><a href="https://github.com/speakershaha/robust-psd-c">robust-psd-c</a></h3>
-              <p class="metadata"><a href="https://github.com/speakershaha/robust-psd-c/releases/tag/v0.2.0">v0.2.0</a> · MIT · C99 · CMake/CTest</p>
-            </div>
-            <a class="ci-link" href="https://github.com/speakershaha/robust-psd-c/actions/workflows/ci.yml">
-              <img src="https://github.com/speakershaha/robust-psd-c/actions/workflows/ci.yml/badge.svg" alt="robust-psd-c GitHub Actions CI status">
-            </a>
-          </header>
-          <p>Companion embedded library for power spectral density estimation from streamed samples.</p>
-          <ul class="link-list" aria-label="C99 library resources">
-            <li><a href="case-study/">Technical Engineering Report (EN)</a></li>
-            <li><a href="case-study/zh/" lang="zh-Hans" hreflang="zh-Hans">中文配套版</a></li>
-          </ul>
-          <dl class="spec-grid">
-            <div>
-              <dt>Host core memory</dt>
-              <dd><strong>76,582 B</strong> caller-owned workspace (<code>N=256</code>, <code>hop=128</code>, <code>Kmax=63</code>) and <strong>448 B</strong> maximum single core stack frame. Zero core heap allocation verified with <code>nm -u</code>. The core archive has 0 B each in <code>.data</code> and <code>.bss</code>.</dd>
-            </div>
-            <div>
-              <dt>ARM Cortex-M4F footprint</dt>
-              <dd>The linked verification ELF used <strong>16,025 B Flash</strong> and <strong>79,740 B static SRAM</strong>, excluding the runtime stack. <code>librpsd_static.a</code> contained 5,630 B of <code>.text</code> and 0 B each of <code>.rodata</code>, <code>.data</code>, and <code>.bss</code>.</dd>
-            </div>
-            <div>
-              <dt>Bare-metal checks and fuzz testing</dt>
-              <dd>QEMU <code>mps2-an386</code> passed <strong>6/6 checks</strong>. ASan/UBSan covered <strong>100,000 fuzz cases</strong> and <strong>1,740,906 API calls</strong> with zero findings.</dd>
-            </div>
-            <div>
-              <dt>Python ↔ C99 parity and fault tests</dt>
-              <dd><strong>14,124 PSD comparisons</strong> and <strong>874,656 mask-bit comparisons</strong> across 128 held-out Q1 seeds × 9 conditions plus 25 boundary fixtures. Maximum bin error was 3.42e-14 dB, maximum band MAE difference was 7.11e-15 dB, and mask agreement was 100% (max Δp̂ = 0).</dd>
-              <dd>The software-only HIL fault harness passed with 287 event rows per run on GCC and MSVC.</dd>
-            </div>
-            <div>
-              <dt>Host timing (P50 / P99)</dt>
-              <dd><strong>93.8 / 166.2 µs</strong> to push a complete record and <strong>130.5 / 220.8 µs</strong> for a record-end Blind MAD-Schwock query.</dd>
-              <dd>Windows x86-64, GCC 16.2.0, Intel Core Ultra 9 275HX, 120 measured records.</dd>
-            </div>
-          </dl>
-        </article>
-
-        <article class="card">
-          <header class="project-header">
-            <div>
-              <h3><a href="https://github.com/speakershaha/gemini-codex-bridge">gemini-codex-bridge</a></h3>
-              <p class="metadata">v2.0.1 · MIT · Node.js ≥ 24 ESM</p>
-            </div>
-            <a class="ci-link" href="https://github.com/speakershaha/gemini-codex-bridge/actions/workflows/ci.yml">
-              <img src="https://github.com/speakershaha/gemini-codex-bridge/actions/workflows/ci.yml/badge.svg" alt="gemini-codex-bridge GitHub Actions CI status">
-            </a>
-          </header>
-          <p>Two modes for reproducible delegation and review.</p>
-          <ul class="project-details">
-            <li><strong>T3 Code native delegation.</strong> Workflow templates and checklists for academic work and review.</li>
-            <li><strong>Standalone local MCP bridge.</strong> A SQLite task and receipt ledger, deduplication, and a read-only sandbox (<code>shell_tool: false</code>). Includes a 10-test offline suite and a zero-token mock demo.</li>
-          </ul>
-          <p class="metadata">Pinned SDKs <code>@modelcontextprotocol/sdk@1.32.2</code> and <code>@openai/codex-sdk@0.173.0</code>.</p>
-        </article>
-
-        <article class="card">
-          <header class="project-header">
-            <div>
-              <h3><a href="https://github.com/speakershaha/mcp-fixture-diff">mcp-fixture-diff</a></h3>
-              <p class="metadata">Package 0.2.0</p>
-            </div>
-            <a class="ci-link" href="https://github.com/speakershaha/mcp-fixture-diff/actions/workflows/ci.yml">
-              <img src="https://github.com/speakershaha/mcp-fixture-diff/actions/workflows/ci.yml/badge.svg" alt="mcp-fixture-diff GitHub Actions CI status">
-            </a>
-          </header>
-          <p>Fixture diffing utility for reproducible MCP workflows. All 26 tests passed on Python 3.10 and 3.12.</p>
-          <p>Trace classification scored 12/12 on dev and 6/6 on holdout, versus 8/12 and 5/6 for the schema-only baseline.</p>
-        </article>
-
-        <article class="card">
-          <header class="project-header">
-            <div>
-              <h3><a href="https://github.com/speakershaha/my-agent-skills">my-agent-skills</a></h3>
-              <p class="metadata"><code>c99-embedded-audit</code></p>
-            </div>
-          </header>
-          <p>The embedded audit skill passed 6/6 routing cases with zero false positives or negatives. Its static audit scanner was smoke-tested on <code>robust-psd-c@013c861</code>.</p>
-          <ul class="link-list" aria-label="Embedded audit resources">
-            <li><a href="https://github.com/speakershaha/my-agent-skills/blob/4cfed16edb94de6443cdc8b0982b52c6bc7c9912/c99-embedded-audit/EVAL_REPORT.md">Routing evaluation and scanner smoke test</a></li>
-          </ul>
-        </article>
-      </div>
-    </section>
-
-    <section class="page-section" id="open-source" aria-labelledby="open-source-title">
-      <h2 id="open-source-title">Open-Source Contributions</h2>
-      <div class="contribution-groups">
-        <div>
-          <h3><a href="https://github.com/ARM-software/CMSIS-DSP">ARM-software/CMSIS-DSP</a></h3>
-          <ul class="pr-list">
-            <li><a href="https://github.com/ARM-software/CMSIS-DSP/pull/389">PR #389 · Fix strict aliasing in scalar FFT bit reversal</a></li>
-          </ul>
-        </div>
-        <div>
-          <h3><a href="https://github.com/numba/numba">numba/numba</a></h3>
-          <ul class="pr-list">
-            <li><a href="https://github.com/numba/numba/pull/11039">PR #11039 · Preserve 0-D array views with ellipsis indexing</a></li>
-            <li><a href="https://github.com/numba/numba/pull/11040">PR #11040 · Fix CFGraph postorder for cross edges</a></li>
-          </ul>
-        </div>
-        <div>
-          <h3><a href="https://github.com/mne-tools/mne-python">mne-tools/mne-python</a></h3>
-          <ul class="pr-list">
-            <li><a href="https://github.com/mne-tools/mne-python/pull/14674">PR #14674 · Support pickling non-preloaded EpochsFIF</a></li>
-          </ul>
-        </div>
-        <div>
-          <h3><a href="https://github.com/google-deepmind/formal-conjectures">google-deepmind/formal-conjectures</a></h3>
-          <ul class="pr-list">
-            <li><a href="https://github.com/google-deepmind/formal-conjectures/pull/9630">PR #9630 · Formalize Terai’s conjecture</a><br><span class="metadata">Passed cla/google and received approval from bocowgill.</span></li>
-            <li><a href="https://github.com/google-deepmind/formal-conjectures/pull/9649">PR #9649 · Formalize cyclic Legendre pairs</a></li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <section class="page-section" id="stack" aria-labelledby="stack-title">
-      <h2 id="stack-title">Technical Stack</h2>
-      <div class="stack-grid">
-        <div>
-          <h3>Scientific and embedded computing</h3>
-          <dl>
-            <dt>Python</dt><dd>Spectral estimators and reproducible benchmark runs.</dd>
-            <dt>C99</dt><dd>Streaming PSD estimation with bounded caller-owned storage.</dd>
-          </dl>
-        </div>
-        <div>
-          <h3>Formal verification</h3>
-          <dl>
-            <dt>Lean 4</dt><dd>Upstream contributions to Formal Conjectures.</dd>
-          </dl>
-        </div>
-        <div>
-          <h3>Developer tooling and CI</h3>
-          <dl>
-            <dt>TypeScript</dt><dd>Codex TypeScript SDK integration from the Node.js ESM bridge.</dd>
-            <dt>CMake/CTest</dt><dd>Build and test the embedded PSD library.</dd>
-            <dt>GitHub Actions</dt><dd>CI for both PSD projects, the delegation bridge, and the fixture diff tool.</dd>
-          </dl>
-        </div>
-      </div>
-    </section>
-
-    <section class="page-section contact" id="contact" aria-labelledby="contact-title">
-      <h2 id="contact-title">Contact &amp; CV</h2>
-      <ul class="link-list">
-        <li><a href="mailto:hanxiaosheng536@gmail.com">hanxiaosheng536@gmail.com</a></li>
-        <li><a href="https://github.com/speakershaha">GitHub</a></li>
-        <li><a class="button primary" href="assets/cv/CV.pdf">Download CV</a></li>
-      </ul>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="wrap">
-      <p>The benchmark repository includes configurations, methods, and commands for reproducing the reported results.</p>
-    </div>
-  </footer>
-</body>
-</html>
+<body id="top">
+<a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="zh-CN">跳到正文</span></a>
+<header class="wrap">
+<a class="brand" href="#top" aria-label="Xiaosheng Han">
+<svg width="49" height="36" viewBox="0 0 49 36" aria-hidden="true"><path d="M1 19H8L14 6L23 30L32 6L38 19H48" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="23" cy="8" r="3.4" fill="#ec572c"/></svg>speakershaha</a>
+<nav><a href="#study"><span lang="en">PSD study</span><span lang="zh-CN">频谱研究</span></a><a href="#projects"><span lang="en">Projects</span><span lang="zh-CN">项目</span></a><a href="#contact"><span lang="en">Contact</span><span lang="zh-CN">联系</span></a></nav>
+<button id="lang" type="button"><span lang="en">中文</span><span lang="zh-CN">English</span></button>
+</header>
+<main id="main">
+<div class="wrap hero">
+<section class="bio">
+<div class="eyebrow"><span lang="en">Signal processing & verification</span><span lang="zh-CN">信号处理与工程验证</span></div>
+<h1>Xiaosheng Han</h1>
+<p class="affil"><span lang="en">Electronic Information Engineering undergraduate<br>Southwest University</span><span lang="zh-CN">西南大学 · 电子信息工程本科生</span></p>
+<p class="focus"><span lang="en">In synthetic white noise, why did splitting a burst raise spectral error at the same energy?</span><span lang="zh-CN">在合成白噪声中，干扰能量相同，为什么把一次突发拆散，频谱误差就变大了？</span></p>
+<p class="about"><span lang="en">Scattered samples can affect more analysis windows. Try 256 samples, then 1. Follow the Python benchmark into a memory-limited C99 implementation.</span><span lang="zh-CN">干扰分散后，可能波及更多分析窗。把图中的 256 点切到 1 点，再看如何在有限内存中用 C99 复现 Python 基准。</span></p>
+<div class="actions"><a class="primary" href="#study"><span lang="en">Follow the experiment</span><span lang="zh-CN">查看实验</span> ↓</a><a href="assets/cv/CV.pdf">CV <small>PDF</small> ↗</a></div>
+</section>
+<figure class="instrument">
+<div class="panelhead"><figcaption><span lang="en">Burst length vs. spectral error</span><span lang="zh-CN">突发长度与频谱误差</span></figcaption><span class="mono">M1 / 128</span></div>
+<div class="meters" aria-live="polite" aria-atomic="true">
+<div><span class="key solid"></span><span lang="en">Median Welch</span><span lang="zh-CN">中位数 Welch</span><b id="median"></b></div>
+<div><span class="key dashed"></span><span lang="en">Mean Welch</span><span lang="zh-CN">均值 Welch</span><b id="mean"></b></div></div>
+<div class="axis"><span lang="en">Band MAE (dB) · lower is better</span><span lang="zh-CN">频带平均绝对误差（dB）· 越低越好</span></div>
+<svg id="plot" viewBox="0 0 600 265" role="img" aria-labelledby="plotTitle plotDesc"></svg>
+<div class="axis x"><span lang="en">Samples per burst · equally spaced categories</span><span lang="zh-CN">每段采样点数 · 档位等距排列</span></div>
+<div class="adjust">
+<button id="less" type="button" aria-label="Shorter burst">−</button>
+<input id="length" type="range" min="0" max="7" step="1" value="3" aria-label="Burst length">
+<button id="more" type="button" aria-label="Longer burst">+</button>
+<output for="length" id="read"></output>
+</div>
+<div class="footline"><span><span lang="en">Synthetic white noise · 128 paired records</span><span lang="zh-CN">合成白噪声 · 128 条配对记录</span></span><a href="https://github.com/speakershaha/robust-psd-bench/blob/ede064e1b0d7b786e59d4ebb11cd974acf31ab4f/results/pilot-01/summary.json#L5-L77"><span lang="en">Data</span><span lang="zh-CN">数据</span> ↗</a></div>
+<noscript>Enable JavaScript for interactive values. 请启用 JavaScript 查看交互读数。</noscript>
+</figure>
+</div>
+<section id="study" class="wrap lined">
+<div class="sectiontitle"><div class="eyebrow"><span lang="en">Engineering study</span><span lang="zh-CN">工程案例</span></div><h2><span lang="en">One spectrum, two error checks</span><span lang="zh-CN">同一张频谱，两种误差检验</span></h2></div>
+<div class="duo">
+<div><div class="metric">+3.8823 <small>dB</small></div>
+<h3><span lang="en">How far does the estimate move?</span><span lang="zh-CN">估计值偏离参考谱多少？</span></h3>
+<p><span lang="en">In the plot, move from 256 samples to 1. At fixed duty and injected energy, fragmenting the burst increases median Welch band MAE by 3.8823 dB. The paired 95% bootstrap interval is 3.8589–3.9057 dB.</span><span lang="zh-CN">在图上从 256 点切到 1 点。保持占空比和注入能量不变，分散突发使中位数 Welch 的频带平均绝对误差增加 3.8823 dB。按记录配对重采样的 95% 区间为 3.8589–3.9057 dB。</span></p>
+<a class="ref" href="https://github.com/speakershaha/robust-psd-bench/blob/ede064e1b0d7b786e59d4ebb11cd974acf31ab4f/results/pilot-01/summary.json#L5-L77"><span lang="en">Python benchmark · pilot data</span><span lang="zh-CN">Python 基准 · 试验数据</span> ↗</a></div>
+<div><div class="metric">3.42 × 10<sup>−14</sup> <small>dB</small></div>
+<h3><span lang="en">How closely does the C code agree?</span><span lang="zh-CN">C 实现与 Python 相差多少？</span></h3>
+<p><span lang="en">Across 14,124 PSD comparisons in GCC benchmark mode, this was the largest single-bin difference from Python. It measures agreement between implementations. Both can still be wrong about the underlying signal.</span><span lang="zh-CN">在 GCC 基准模式的 14,124 次功率谱密度（PSD）比较中，这是相对 Python 的最大单频点差异。它衡量实现间的一致性。两者仍可能同时偏离真实信号。</span></p>
+<a class="ref" href="https://github.com/speakershaha/robust-psd-c/blob/48db378805e934d69268af0df81d2465a8f9785a/README.md#L70-L86"><span lang="en">C99 comparison · test geometry</span><span lang="zh-CN">C99 数值对照 · 测试配置</span> ↗</a></div>
+</div>
+<div class="studyfoot"><a lang="en" class="primary" href="case-study/index.html">Read the full report ↗</a><a lang="zh-CN" class="primary" href="case-study/zh/index.html">阅读中文技术报告 ↗</a><a class="ref" href="#robust-psd-c"><span lang="en">Check the memory budget</span><span lang="zh-CN">核对内存预算</span> ↓</a></div>
+</section>
+<section class="upstream" id="open-source"><div class="wrap split"><div>
+<div class="eyebrow"><span lang="en">Upstream contribution</span><span lang="zh-CN">上游合并贡献</span></div>
+<h2>xarray <span>#12055</span></h2><p class="merge"><span lang="en">Merged</span><span lang="zh-CN">已合并</span> · 2026-12-15</p></div>
+<div><h3><span lang="en">Drop by position when labels repeat</span><span lang="zh-CN">标签重复时，按位置删除</span></h3>
+<p><span lang="en">With coordinates [0, 1, 1], dropping position 1 should keep positions 0 and 2. Converting back to labels could raise InvalidIndexError. This patch keeps integer positions in Dataset.drop_isel and adds a regression test. It does not change drop_sel.</span><span lang="zh-CN">坐标为 [0, 1, 1] 时，删除位置 1 应保留位置 0 和 2。原实现转回标签时可能触发 InvalidIndexError。补丁让 Dataset.drop_isel 保留整数位置并补充回归测试，未改动按标签删除的 drop_sel。</span></p>
+<div class="example"><code>[10, <del>20</del>, 30]</code><span>→</span><code>[10, 30]</code></div>
+<p class="note"><span lang="en">The PR discloses AI assistance with diagnosis and drafting. It records local review and testing by the submitter.</span><span lang="zh-CN">PR 披露了 AI 对定位问题和起草改动的协助，并记录了提交者的本地审阅与测试。</span></p>
+<div class="refs"><a class="ref" href="https://github.com/pydata/xarray/pull/12055"><span lang="en">Merged pull request</span><span lang="zh-CN">合并记录</span> ↗</a><a class="ref" href="https://github.com/pydata/xarray/pull/12055/files"><span lang="en">Patch and test</span><span lang="zh-CN">补丁与测试</span> ↗</a></div>
+</div></div></section>
+<section class="wrap projects" id="projects">
+<div class="sectiontitle"><div class="eyebrow"><span lang="en">Selected repositories</span><span lang="zh-CN">精选仓库</span></div><h2><span lang="en">Six engineering questions</span><span lang="zh-CN">六个工程问题</span></h2></div>
+<article id="robust-psd-bench"><div class="num">01</div>
+<div><h3><a href="https://github.com/speakershaha/robust-psd-bench">robust-psd-bench <span aria-hidden="true">↗</span></a></h3><small>Python · Welch PSD</small></div>
+<div><h4><span lang="en">When does a blind correction help?</span><span lang="zh-CN">盲校正在哪种条件下有效？</span></h4><p><span lang="en">For synthetic 16-sample bursts, blind correction cut band MAE from 1.9110 to 0.9716 dB. On hydrophone recordings from six sites with injected interference, it trailed median Welch on average. This correction is separate from both Welch curves above.</span><span lang="zh-CN">在 16 点合成突发测试中，盲校正把频带 MAE 从 1.9110 降至 0.9716 dB。但在六站水听器录音叠加合成干扰的测试中，其平均误差高于中位数 Welch。上图只比较均值和中位数 Welch，未画盲校正。</span></p><a class="ref" href="https://github.com/speakershaha/robust-psd-bench/blob/ede064e1b0d7b786e59d4ebb11cd974acf31ab4f/README.md#L9-L15"><span lang="en">M2 and M4 results</span><span lang="zh-CN">M2 与 M4 结果</span> ↗</a></div></article>
+<article id="streaming-dsp-rtl"><div class="num">02</div>
+<div><h3><a href="https://github.com/speakershaha/streaming-dsp-rtl">streaming-dsp-rtl <span aria-hidden="true">↗</span></a></h3><small>SystemVerilog · FIR</small></div>
+<div><h4><span lang="en">Keeping phase after a dropped sample</span><span lang="zh-CN">丢样后保持抽取相位</span></h4><p><span lang="en">A four-word FIFO overflows. One filter pairs the surviving samples. The other clears history and keeps odd sample indices. Moving a second stall from index 12 to 13 reverses which one loses an extra input in RTL simulation.</span><span lang="zh-CN">四点 FIFO 溢出后，一种方案把接纳的样本两两配对，另一种清除历史并保留奇数抽取相位。RTL 仿真中，第二次停顿从序号 12 移到 13，多丢一个输入的方案随之反转。</span></p><a class="ref" href="https://github.com/speakershaha/streaming-dsp-rtl/blob/8bacdb50dfbf7b0db0bcecaeee034e4838913d70/README.md#L22-L30"><span lang="en">Stall trace</span><span lang="zh-CN">停顿记录</span> ↗</a></div></article>
+<article id="ofdm-receiver-lab"><div class="num">03</div>
+<div><h3><a href="https://github.com/speakershaha/ofdm-receiver-lab">ofdm-receiver-lab <span aria-hidden="true">↗</span></a></h3><small>Node.js · QPSK</small></div>
+<div><h4><span lang="en">Checking what a receiver lock means</span><span lang="zh-CN">锁定能保证数据正确吗？</span></h4><p><span lang="en">Branch search matches dense search on 384 synthetic frames using 20,200 versus 662,400 candidate checks. Every frame still contains bit errors. Candidate counts alone cannot predict runtime.</span><span lang="zh-CN">在 384 个合成帧上，分支搜索与密搜判决一致，候选检查次数分别为 20,200 和 662,400。每帧仍有误码。单凭检查次数无法推算运行时间。</span></p><a class="ref" href="https://github.com/speakershaha/ofdm-receiver-lab/blob/96f82225df6f3a263a793d7096bd32af8c12b1b1/README.md#L35-L48"><span lang="en">Frame counts</span><span lang="zh-CN">误帧统计</span> ↗</a></div></article>
+<article id="silverbox-system-identification"><div class="num">04</div>
+<div><h3><a href="https://github.com/speakershaha/silverbox-system-identification">silverbox-system-identification <span aria-hidden="true">↗</span></a></h3><small>Python · Node.js</small></div>
+<div><h4><span lang="en">Predicting without fresh output samples</span><span lang="zh-CN">停止读取输出后，预测还能持续吗？</span></h4><p><span lang="en">On a synthetic nonlinear system, fitting the rollout brought free-run RMSE down from 1.27322 to 0.01298 mV across 950 scored samples. The refined model’s one-step error was higher at 0.02408 mV.</span><span lang="zh-CN">在合成非线性系统上，按递推轨迹优化后，950 个评分点的自由运行 RMSE 从 1.27322 降至 0.01298 mV。同一优化模型的单步误差反而更高，为 0.02408 mV。</span></p><a class="ref" href="https://github.com/speakershaha/silverbox-system-identification/blob/13c0ddab8ba9bdbf7195ab79224ad99db7b623d2/README.md#L14-L35"><span lang="en">Synthetic protocol</span><span lang="zh-CN">合成实验</span> ↗</a></div></article>
+<article id="robust-psd-c"><div class="num">05</div>
+<div><h3><a href="https://github.com/speakershaha/robust-psd-c">robust-psd-c <span aria-hidden="true">↗</span></a></h3><small>C99 · Embedded DSP</small></div>
+<div><h4><span lang="en">Streaming the Python reference in C99</span><span lang="zh-CN">用 C99 流式复现 Python 参考值</span></h4><p><span lang="en">With 256-sample frames, a hop of 128 and up to 63 frames, the Windows x86-64 baseline needs 76,582 bytes of caller workspace. Inputs, outputs and stack need separate budgets. Six Cortex-M4F checks ran in QEMU.</span><span lang="zh-CN">每帧 256 点、步长 128、最多 63 帧时，Windows x86-64 基线需要调用方提供 76,582 字节工作区。输入、输出和栈还需另计。六项 Cortex-M4F 检查在 QEMU 中运行。</span></p><a class="ref" href="https://github.com/speakershaha/robust-psd-c/blob/48db378805e934d69268af0df81d2465a8f9785a/README.md#L28-L51"><span lang="en">Memory budget</span><span lang="zh-CN">内存预算</span> ↗</a></div></article>
+<article id="digital-trace-analysis"><div class="num">06</div>
+<div><h3><a href="https://github.com/speakershaha/digital-trace-analysis">digital-trace-analysis <span aria-hidden="true">↗</span></a></h3><small>Python · Timing</small></div>
+<div><h4><span lang="en">Knowing when a trace is inconclusive</span><span lang="zh-CN">数字波形何时不足以下结论？</span></h4><p><span lang="en">At 50 MHz and phase 7/8, synthetic 49 ns and 51 ns pulses give the same samples. The 50 ns limit lies inside the 40–80 ns width interval. The detector returns REVIEW.</span><span lang="zh-CN">在 50 MHz、采样相位 7/8 时，49 ns 与 51 ns 合成脉冲得到相同采样。50 ns 门限落在 40–80 ns 脉宽区间内，检测器返回待复核。</span></p><a class="ref" href="https://github.com/speakershaha/digital-trace-analysis/blob/021a267e347b41299ae94406f77eca8b4a355617/README.md#L36-L60"><span lang="en">Decision rule</span><span lang="zh-CN">判决规则</span> ↗</a></div></article>
+</section>
+<section id="stack" class="wrap split lined"><h2><span lang="en">Evidence & authorship</span><span lang="zh-CN">证据与分工</span></h2>
+<div><p><span lang="en">AI generated this site and assisted the project implementations and CPU tests. The four simulation projects describe AI-generated work. My independent reproduction of the engineering results is pending. The xarray patch has its own review record above.</span><span lang="zh-CN">本网站由 AI 生成，AI 参与项目实现与 CPU 测试。四项仿真项目均披露了 AI 生成工作。我尚待独立复验这些工程结果。xarray 补丁的审阅记录见上文。</span></p>
+<p><span lang="en">The spectrum study uses synthetic tests and third-party hydrophone recordings with injected interference. The four other examples here use synthetic inputs. Cross-compilation and QEMU provide no physical board timing or power measurements.</span><span lang="zh-CN">频谱研究包含合成测试和叠加干扰的第三方水听器录音。其余四个示例仅展示合成输入。交叉编译和 QEMU 不能提供实板时延或功耗测量。</span></p></div></section>
+</main>
+<footer id="contact"><div class="wrap"><h2><span lang="en">Contact</span><span lang="zh-CN">联系方式</span></h2>
+<div class="refs"><a href="mailto:hanxiaosheng536@gmail.com">hanxiaosheng536@gmail.com</a><a href="https://github.com/speakershaha">GitHub ↗</a><a href="assets/cv/CV.pdf"><span lang="en">CV</span><span lang="zh-CN">简历</span> PDF ↗</a><a href="#top"><span lang="en">Top</span><span lang="zh-CN">回到顶部</span> ↑</a></div></div></footer>
+</body></html>
