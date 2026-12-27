@@ -43,6 +43,7 @@ function update() {
 function move(i) {
   range.value = Math.min(7,Math.max(0,i));
   update();
+  syncUrl();
 }
 function translate() {
   document.documentElement.lang=chinese?'zh-CN':'en';
@@ -52,7 +53,7 @@ function translate() {
   byId('more').setAttribute('aria-label',tr('Longer burst','延长突发'));
   update();
 }
-range.oninput = update;
+range.oninput = ()=>move(+range.value);
 byId('less').onclick=()=>move(+range.value-1);
 byId('more').onclick=()=>move(+range.value+1);
 chart.onclick=e=>{
@@ -61,20 +62,26 @@ chart.onclick=e=>{
 };
 const params = new URLSearchParams(location.search);
 const preset = readings.findIndex(r=>String(r[0])===params.get('burst'));
-if (preset >= 0) range.value = preset;
+range.value = preset >= 0 ? preset : range.defaultValue;
 byId('lang').onclick=()=>{
   chinese=!chinese;
   drawWave();
   translate();
+  syncUrl(true);
+};
+function syncUrl(languageChanged = false) {
   if (!['file:','https:','http:'].includes(location.protocol)) return;
   const url = new URL(location.href);
-  if (chinese) url.searchParams.set('lang','zh');
-  else url.searchParams.delete('lang');
-  if (range.value === '3') url.searchParams.delete('burst');
+  if (languageChanged) {
+    if (chinese) url.searchParams.set('lang','zh');
+    else url.searchParams.delete('lang');
+  }
+  if (range.value === range.defaultValue) url.searchParams.delete('burst');
   else url.searchParams.set('burst', readings[range.value][0]);
-  try { history.replaceState(null,'',url.href); }
+  if (url.href === location.href) return;
+  try { history.replaceState(history.state,'',url.href); }
   catch { location.replace(url.href); }
-};
+}
 translate();
 
 
