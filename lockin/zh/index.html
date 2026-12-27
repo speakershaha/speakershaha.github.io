@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>0° 什么时候会出错？ · Xiaosheng Han</title>
+<meta name="description" content="用 RTL 仿真握手记录、接收字和独立批摘要，复现锁相测量中的相位误显。">
+<link rel="stylesheet" href="../../signal.css">
+<script defer src="../../assets/lockin/records.js"></script>
+<link rel="alternate" hreflang="en" href="../">
+<script defer src="../../assets/lockin/replay.js"></script>
+</head><body class="case" id="top">
+<a class="skip" href="#main">跳至实验</a>
+<header class="shell nav"><a class="brand" href="../../?lang=zh"><svg viewBox="0 0 49 36" width="43" height="32" aria-hidden="true"><path d="M1 19H9L15 6L23 30L32 6L39 19H48" fill="none" stroke="currentColor" stroke-width="3.7" stroke-linejoin="round"/><circle cx="23" cy="8" r="3.3" fill="#d75c2b"/></svg>speakershaha</a>
+<nav><a href="../../?lang=zh">首页</a><a href="#video">视频</a><a href="#evidence">数据证据</a><a href="#repeat">复跑</a></nav>
+<a class="language" id="alternate" href="../">English</a></header>
+<main id="main" class="shell">
+<section class="caseintro"><div class="eyebrow">锁相测量　/　RTL 仿真</div>
+<h1>0° 什么时候会出错？</h1>
+<p>丢掉一个样本，仍可能算出看似合理的相位。切换三种仿真记录，观察故障发生在采集前后时，核验结果有何不同。</p></section>
+<section class="experiment" aria-label="交互回放">
+<div class="switch" role="group" aria-label="故障位置"><button type="button" data-mode="0" aria-pressed="true"><small>01</small>完整窗</button><button type="button" data-mode="1" aria-pressed="false"><small>02</small>清除标记</button><button type="button" data-mode="2" aria-pressed="false"><small>03</small>采集前补零</button></div>
+<noscript>启用 JavaScript 查看记录回放。核验规则见下文。</noscript>
+<div class="console" id="console">
+<div class="panel scope data">
+<div class="scopetop"><h2><i></i>源端采样槽</h2><span class="tag" id="window"></span></div>
+<svg viewBox="0 0 540 205" id="slots" role="img"></svg>
+<div class="legend"><span><i></i>有效样本</span><span class="ref" id="slotstate"></span></div>
+<div class="scopebottom"><span>每窗 1,024 槽，展示前 8 槽</span><span>有符号码值</span></div>
+</div>
+<section class="outcome" aria-live="polite" aria-atomic="true">
+<div class="split"><h2>核验后相位</h2><b class="state" id="state"></b></div>
+<div class="angle" id="shown"></div>
+<div class="subout">旧显示 <b id="legacy"></b> <span id="quality"></span></div>
+<p id="note0">窗 5 的槽 1 是有效零。I 为正，Q 为零，因此读数是 0°。同一干净批的窗 3 有缺口，按规则留空。</p><p id="note1" hidden>窗 3 在源端将槽 1 标成缺口。采集后，传输中清掉了第 84 位，旧显示误报 0°。批摘要不符，即使有效的窗 5 也要留空。</p><p id="note2" hidden>采集之前，缺失槽已被补成有效零，源端没有记下缺口。接收字节与清标记时完全相同，但这次源摘要也匹配，错误的 0° 因此漏检。</p></section>
+</div>
+<div class="batch"><div class="split"><h3>整批显示状态</h3><small id="count"></small></div>
+<div id="windows"></div><div class="key">数字为窗号，点选可查状态。 <b id="detail"></b></div></div>
+</section>
+<section class="block film" id="video">
+<div><div class="eyebrow">演示视频　/　01:16</div>
+<h2>跟踪故障</h2>
+<p>从 RTL 仿真一路追踪到相位显示。可随时回到上方三种情形，逐窗查看结果。</p>
+<a class="textlink" href="../../assets/lockin/demo.mp4">单独打开视频 · MP4 ↗</a></div>
+<video controls playsinline preload="metadata" width="1280" height="720" aria-label="锁相相位核验"><source src="../../assets/lockin/demo.mp4" type="video/mp4"></video>
+</section>
+<section class="block proof" id="evidence">
+<div class="eyebrow">数据证据　/　<span id="scenario"></span></div>
+<h2>追踪消失的那一位</h2>
+<p>源端在注入传输故障前记录 16 个已提交帧。主机 C 程序通过文件接收仿真总线事务，把帧入队再出队。显示相位前，Python 将出队帧的整批摘要与受信源端摘要比对。</p>
+<div class="tracegrid">
+<section><h3>源端握手</h3><p id="sourceword" class="word"></p><p class="bits" id="sourcebits"></p><small>整批 SHA-256</small><code class="digest" id="sourcedigest"></code></section>
+<section><h3>接收端 <span id="txn"></span></h3><p id="rxword" class="word"></p><p class="bits" id="rxbits"></p><small>整批 SHA-256</small><code class="digest" id="rxdigest"></code></section>
+</div>
+<p class="decision" id="decision"></p>
+<p>高字从第 64 位开始。高字第 20 位就是帧的第 84 位，表示缺口计数的最低位。三例所选窗均为 I = 16,776,704、Q = 0。缺口仍推进参考相位，但不累加样本和削顶标志。</p>
+</section>
+<section class="block limits"><div><div class="eyebrow">代价与边界</div><h2>一次错误，整批拒显</h2></div>
+<div><p>核验需等待全部帧与队列统计。每 192 字节载荷增加 32 字节摘要，另传批号再加 8 字节。通过批核验后，缺口或削顶窗仍留空。零向量无相位，极弱非零向量需标注不可信。</p>
+<p>未签名摘要与预期批号须来自可信来源。这里用文件模拟独立通道。整套记录重放、前端漏标过载或采集前替换仍可通过。实验复用同一批号，以单独比较证据差异。</p></div></section>
+<section class="block repeat" id="repeat"><div class="eyebrow">复跑　/　6478e35</div>
+<h2>从合成样本开始复跑</h2>
+<p>网页切换的是两种 C 编码核对过的记录，浏览器不执行 RTL。进入下方仓库，使用 Python 3.10 及以上版本、GCC、Icarus Verilog 和 vvp，在新目录复跑四次对照和一次采集前补零。</p>
+<pre><code>python run.py "../new run"</code></pre>
+<div class="links"><a href="https://github.com/speakershaha/lockin-measurement-lab/tree/6478e35a4c921aa62bab28dcd80d7f49428b82df">固定版本源码 ↗</a><a href="https://github.com/speakershaha/lockin-measurement-lab/blob/6478e35a4c921aa62bab28dcd80d7f49428b82df/VALIDATION.md">验证口径 ↗</a><a href="../../assets/lockin/records.js">回放数据 ↗</a></div>
+</section>
+<p class="note">仅合成输入与注入故障，未做实物测量或校准。AI 辅助实现、测试与网站制作，仍待本人独立复验。</p>
+</main>
+<footer class="shell bottom"><a href="../../?lang=zh">← 项目首页</a><a href="../../case-study/zh/">频谱案例 →</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

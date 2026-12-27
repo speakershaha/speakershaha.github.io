@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>When is 0° wrong? · Xiaosheng Han</title>
+<meta name="description" content="Replay a lock-in phase error using recorded RTL handshakes, receiver words and independent batch evidence.">
+<link rel="stylesheet" href="../signal.css">
+<script defer src="../assets/lockin/records.js"></script>
+<link rel="alternate" hreflang="zh-CN" href="zh/">
+<script defer src="../assets/lockin/replay.js"></script>
+</head><body class="case" id="top">
+<a class="skip" href="#main">Skip to experiment</a>
+<header class="shell nav"><a class="brand" href="../"><svg viewBox="0 0 49 36" width="43" height="32" aria-hidden="true"><path d="M1 19H9L15 6L23 30L32 6L39 19H48" fill="none" stroke="currentColor" stroke-width="3.7" stroke-linejoin="round"/><circle cx="23" cy="8" r="3.3" fill="#d75c2b"/></svg>speakershaha</a>
+<nav><a href="../">Home</a><a href="#video">Video</a><a href="#evidence">Evidence</a><a href="#repeat">Reproduce</a></nav>
+<a class="language" id="alternate" href="zh/">中文</a></header>
+<main id="main" class="shell">
+<section class="caseintro"><div class="eyebrow">Lock-in measurement　/　RTL simulation</div>
+<h1>When is 0° wrong?</h1>
+<p>One lost sample can produce a plausible phase. Switch between three recorded runs to see what changes when the fault moves across the capture boundary.</p></section>
+<section class="experiment" aria-label="Interactive replay">
+<div class="switch" role="group" aria-label="Fault location"><button type="button" data-mode="0" aria-pressed="true"><small>01</small>Complete window</button><button type="button" data-mode="1" aria-pressed="false"><small>02</small>Flag erased</button><button type="button" data-mode="2" aria-pressed="false"><small>03</small>Zero inserted upstream</button></div>
+<noscript>Enable JavaScript for the recorded traces. The verification rules are below.</noscript>
+<div class="console" id="console">
+<div class="panel scope data">
+<div class="scopetop"><h2><i></i>Source slots</h2><span class="tag" id="window"></span></div>
+<svg viewBox="0 0 540 205" id="slots" role="img"></svg>
+<div class="legend"><span><i></i>Valid sample</span><span class="ref" id="slotstate"></span></div>
+<div class="scopebottom"><span>First 8 of 1,024 slots</span><span>Signed codes</span></div>
+</div>
+<section class="outcome" aria-live="polite" aria-atomic="true">
+<div class="split"><h2>Checked phase</h2><b class="state" id="state"></b></div>
+<div class="angle" id="shown"></div>
+<div class="subout">Unchecked <b id="legacy"></b> <span id="quality"></span></div>
+<p id="note0">Window 5 contains a valid zero at slot 1. Its positive I and zero Q give 0°. In this same clean batch, window 3 is correctly left blank because it has a gap.</p><p id="note1" hidden>In window 3, the source marked slot 1 as missing. After capture, bit 84 was cleared in transit. The unchecked receiver shows 0°. The batch digest disagrees, so even the valid window 5 goes blank.</p><p id="note2" hidden>Before capture, the same missing slot was replaced with a valid zero. The source never recorded a gap. The receiver bytes are identical to the previous fault, but the source digest now agrees. The incorrect 0° escapes detection.</p></section>
+</div>
+<div class="batch"><div class="split"><h3>Batch readout</h3><small id="count"></small></div>
+<div id="windows"></div><div class="key">Numbers are window indices. Select a window to inspect its status. <b id="detail"></b></div></div>
+</section>
+<section class="block film" id="video">
+<div><div class="eyebrow">Video walkthrough　/　01:16</div>
+<h2>Trace the fault</h2>
+<p>Follow the sample from RTL simulation to the phase display. The three cases above let you inspect each result at your own pace.</p>
+<a class="textlink" href="../assets/lockin/demo.mp4">Open video · MP4 ↗</a></div>
+<video controls playsinline preload="metadata" width="1280" height="720" aria-label="Lock-in phase verification"><source src="../assets/lockin/demo.mp4" type="video/mp4"></video>
+</section>
+<section class="block proof" id="evidence">
+<div class="eyebrow">Evidence　/　<span id="scenario"></span></div>
+<h2>Follow the missing bit</h2>
+<p>The source records 16 committed frames before the transfer fault. A host C program receives the simulated bus transactions through a file and dequeues the frames. Before displaying any phase, Python compares the digest of the dequeued batch with the trusted source digest.</p>
+<div class="tracegrid">
+<section><h3>Source handshake</h3><p id="sourceword" class="word"></p><p class="bits" id="sourcebits"></p><small>Batch SHA-256</small><code class="digest" id="sourcedigest"></code></section>
+<section><h3>Receiver <span id="txn"></span></h3><p id="rxword" class="word"></p><p class="bits" id="rxbits"></p><small>Batch SHA-256</small><code class="digest" id="rxdigest"></code></section>
+</div>
+<p class="decision" id="decision"></p>
+<p>The high word starts at bit 64. Its bit 20 is frame bit 84, the low bit of the missing-slot count. The affected window has I = 16,776,704 and Q = 0 in every case. A missing slot advances the reference phase but contributes no sample or clip flag.</p>
+</section>
+<section class="block limits"><div><div class="eyebrow">Trade-off</div><h2>One fault can blank all 16 windows</h2></div>
+<div><p>The gate waits for every frame and the queue statistics. A 192-byte batch needs a 32-byte digest, plus 8 bytes if the identity travels separately. Verified frames with gaps or clipping stay blank. A zero vector has no phase. A weak nonzero vector gets a warning.</p>
+<p>The unsigned digest and expected identity must come from a trusted source. Files model that separate path here. A coherent replay, unreported analog overload or upstream replacement can pass. Fixed identities isolate the evidence difference across these experiments.</p></div></section>
+<section class="block repeat" id="repeat"><div class="eyebrow">Reproduction　/　6478e35</div>
+<h2>Replay from synthetic samples</h2>
+<p>This page switches saved results from two C encodings. The browser does not execute RTL. In the linked repository, use Python 3.10+, GCC, Icarus Verilog and vvp to reproduce four comparison runs and one upstream control in a new directory.</p>
+<pre><code>python run.py "../new run"</code></pre>
+<div class="links"><a href="https://github.com/speakershaha/lockin-measurement-lab/tree/6478e35a4c921aa62bab28dcd80d7f49428b82df">Pinned source ↗</a><a href="https://github.com/speakershaha/lockin-measurement-lab/blob/6478e35a4c921aa62bab28dcd80d7f49428b82df/VALIDATION.md">Validation ↗</a><a href="../assets/lockin/records.js">Replay data ↗</a></div>
+</section>
+<p class="note">Synthetic inputs and injected faults. No physical hardware or calibration. AI assisted implementation, testing and this website. Independent reproduction by the author is pending.</p>
+</main>
+<footer class="shell bottom"><a href="../">← Portfolio</a><a href="../case-study/">PSD study →</a><a href="#top">Top ↑</a></footer>
+</body></html>

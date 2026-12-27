@@ -64,6 +64,7 @@ const preset = readings.findIndex(r=>String(r[0])===params.get('burst'));
 if (preset >= 0) range.value = preset;
 byId('lang').onclick=()=>{
   chinese=!chinese;
+  drawWave();
   translate();
   if (!['file:','https:','http:'].includes(location.protocol)) return;
   const url = new URL(location.href);
@@ -75,3 +76,51 @@ byId('lang').onclick=()=>{
   catch { location.replace(url.href); }
 };
 translate();
+
+
+// The normal ADC trace is a separate capture from the fault windows.
+const wave = byId('wave');
+const normal = capture.normal;
+const px = i => 16 + 508*i/127;
+const py = v => 93 - 69*v/19136;
+function drawWave() {
+  let grid = '';
+  for (let i=0; i<=16; i++) grid+='<path d="M'+(16+i*31.75)+' 5V181"/>';
+  for (let j=0;j<=8;j++) grid+='<path d="M16 '+(5+j*22)+'H524"/>';
+  const line = data => data.map((v,i)=>px(i).toFixed(2)+','+py(v).toFixed(2)).join(' ');
+  const model=normal.samples.map((v,i)=>19136*Math.cos(i*Math.PI/32));
+  wave.innerHTML='<g class="grid">'+grid+'</g><path class="axis" d="M16 93H524"/>'+
+    '<polyline class="reference" points="'+line(model)+'"/>'+
+    '<polyline class="glow" points="'+line(normal.samples)+'"/>'+
+    '<polyline class="adc" points="'+line(normal.samples)+'"/>'+
+    '<g id="probe"><path stroke="#bad2d1" stroke-dasharray="4 4" d="M0 4V182"/>'+
+    '<circle id="point" r="5" fill="#102b33" stroke="#73ffdf" stroke-width="3"/></g>';
+  wave.setAttribute('aria-label',tr('Two periods, simulated ADC codes and amplitude-scaled cosine reference','模拟 ADC 码和按峰值缩放的余弦参考，两个周期'));
+  byId('phase').textContent=normal.phase.toFixed(4)+'°';
+  byId('iVal').textContent=normal.i;
+  byId('qVal').textContent=normal.q;
+  inspectSample(32);
+}
+function inspectSample(n) {
+  byId('probe').setAttribute('transform','translate('+px(n)+',0)');
+  byId('point').setAttribute('cy',py(normal.samples[n]));
+  byId('sampleout').textContent=tr('Slot ','槽 ')+n+' · '+normal.samples[n];
+  wave.setAttribute('aria-valuenow',n);
+  wave.setAttribute('aria-valuetext',byId('sampleout').textContent);
+}
+wave.setAttribute('tabindex','0');
+wave.setAttribute('role','slider');
+wave.setAttribute('aria-valuemin','0');
+wave.setAttribute('aria-valuemax','127');
+function probeAt(e) {
+  const pos=new DOMPoint(e.clientX,e.clientY).matrixTransform(wave.getScreenCTM().inverse());
+  inspectSample(Math.min(127,Math.max(0,Math.round((pos.x-16)/4))));
+}
+wave.addEventListener('pointermove',probeAt);
+wave.addEventListener('pointerdown',probeAt);
+wave.addEventListener('keydown',e=>{
+  const current=Number(wave.getAttribute('aria-valuenow'));
+  const next={Home:0,End:127,ArrowRight:current+1,ArrowLeft:current-1}[e.key];
+  if(next!==undefined){ e.preventDefault(); inspectSample(Math.max(0,Math.min(127,next))); }
+});
+drawWave();
