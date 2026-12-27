@@ -17,7 +17,7 @@
 <main id="main" class="shell">
 <section class="caseintro"><div class="eyebrow">Lock-in measurement　/　RTL simulation</div>
 <h1>When is 0° wrong?</h1>
-<p>One lost sample can produce a plausible phase. Switch between three recorded runs to see what changes when the fault moves across the capture boundary.</p></section>
+<p>One lost sample can produce a plausible phase. Switch between three recorded cases to see what changes when the fault moves across the capture boundary.</p></section>
 <section class="experiment" aria-label="Interactive replay">
 <div class="switch" role="group" aria-label="Fault location"><button type="button" data-mode="0" aria-pressed="true"><small>01</small>Complete window</button><button type="button" data-mode="1" aria-pressed="false"><small>02</small>Flag erased</button><button type="button" data-mode="2" aria-pressed="false"><small>03</small>Zero inserted upstream</button></div>
 <noscript>Enable JavaScript for the recorded traces. The verification rules are below.</noscript>
@@ -32,7 +32,7 @@
 <div class="split"><h2>Checked phase</h2><b class="state" id="state"></b></div>
 <div class="angle" id="shown"></div>
 <div class="subout">Unchecked <b id="legacy"></b> <span id="quality"></span></div>
-<p id="note0">Window 5 contains a valid zero at slot 1. Its positive I and zero Q give 0°. In this same clean batch, window 3 is correctly left blank because it has a gap.</p><p id="note1" hidden>In window 3, the source marked slot 1 as missing. After capture, bit 84 was cleared in transit. The unchecked receiver shows 0°. The batch digest disagrees, so even the valid window 5 goes blank.</p><p id="note2" hidden>Before capture, the same missing slot was replaced with a valid zero. The source never recorded a gap. The receiver bytes are identical to the previous fault, but the source digest now agrees. The incorrect 0° escapes detection.</p></section>
+<p id="note0">Window 5 contains a valid zero at slot 1. Its positive I and zero Q give 0°. In this same clean batch, window 3 is correctly left blank because it has a gap.</p><p id="note1" hidden>In window 3, the source marked slot 1 as missing. After capture, bit 84 was cleared in transit. Without verification, the display reports 0°. The batch digest disagrees, so even the valid window 5 goes blank.</p><p id="note2" hidden>Before capture, the same missing slot was replaced with a valid zero. The source never recorded a gap. The receiver bytes are identical to the previous fault, but the source digest now agrees. The incorrect 0° escapes detection.</p></section>
 </div>
 <div class="batch"><div class="split"><h3>Batch readout</h3><small id="count"></small></div>
 <div id="windows"></div><div class="key">Numbers are window indices. Select a window to inspect its status. <b id="detail"></b></div></div>
