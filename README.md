@@ -15,7 +15,7 @@ The page shows saved results from [lockin-measurement-lab at 6478e35](https://gi
 
 To regenerate the replay, run `python run.py "../new run"` from that source revision with its documented tools. In this website checkout, run `python tools/extract.py "path/to/new run"` with Python 3.10+. The extractor checks both C encodings and the single-bit counterexample before writing `assets/lockin/records.js`. The unchecked upstream readout uses the erased-flag control after verifying identical bus and receiver files. The home trace shows the first 128 samples of a separate normal window with a scaled cosine reference. The browser itself only replays the saved data.
 
-Implementation, website, media and verification were AI-assisted. Independent reproduction by the author is pending.
+AI-assisted development and testing. Independently reviewed and verified by the project author. AI assistance also covered the website, media and verification. The author's review does not imply third-party validation or a rerun of every test.
 
 ## Local preview
 
